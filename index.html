@@ -114,7 +114,7 @@ html.recording .hud{opacity:.0!important;pointer-events:none!important}html.reco
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #stick{position:fixed;left:22px;bottom:calc(30px + env(safe-area-inset-bottom));width:110px;height:110px;border-radius:50%;background:rgba(10,24,40,.4);border:1px solid var(--line);display:none;z-index:12;touch-action:none}
 #stickKnob{position:absolute;left:31px;top:31px;width:48px;height:48px;border-radius:50%;background:rgba(127,219,218,.35);border:1px solid rgba(127,219,218,.7)}
-@media (pointer:coarse){html.fp-mode #stick{display:block}}
+@media (pointer:coarse){html.ground-mode #stick{display:block}}
 @media (max-width:560px){
 #tourBar{top:10px;gap:6px}#moodBar{top:92px}#stage{top:134px}#guideBar{display:none}.chip{padding:6px 11px;font-size:12px}
 #dock{display:grid;grid-template-columns:repeat(2,auto);justify-content:center;gap:8px;bottom:calc(14px + env(safe-area-inset-bottom))}
@@ -145,7 +145,7 @@ html.recording .hud{opacity:.0!important;pointer-events:none!important}html.reco
 #params,#more,#handGuide{bottom:calc(var(--safe-b) + 92px);max-height:calc(100dvh - var(--safe-t) - var(--safe-b) - 236px);overflow-y:auto;overscroll-behavior:contain;z-index:15}
 #params,#more{right:calc(var(--safe-r) + 14px)}
 #handGuide{left:calc(var(--safe-l) + 16px)}
-html.fp-mode #handGuide{left:calc(var(--safe-l) + 148px)}
+html.ground-mode #handGuide{left:calc(var(--safe-l) + 148px)}
 #stick{left:calc(var(--safe-l) + 18px);bottom:calc(var(--safe-b) + 92px);z-index:13}
 #recBadge{top:calc(var(--safe-t) + 12px);right:calc(var(--safe-r) + 12px)}
 #card,#gallery{max-height:calc(100dvh - 24px)}
@@ -160,7 +160,7 @@ html.fp-mode #handGuide{left:calc(var(--safe-l) + 148px)}
   #claim{bottom:calc(var(--safe-b) + 80px)}
   #hint{bottom:calc(var(--safe-b) + 126px)}
   #params,#more,#handGuide{bottom:calc(var(--safe-b) + 80px);max-height:calc(100dvh - var(--safe-t) - var(--safe-b) - 214px)}
-  html.fp-mode #handGuide{left:calc(var(--safe-l) + 128px)}
+  html.ground-mode #handGuide{left:calc(var(--safe-l) + 128px)}
   #stick{bottom:calc(var(--safe-b) + 80px)}
 }
 @media (max-width:560px){
@@ -178,14 +178,15 @@ html.fp-mode #handGuide{left:calc(var(--safe-l) + 148px)}
   #btnHold{grid-column:1/-1;order:-1;justify-self:stretch;width:auto;min-width:0;padding:12px 16px;font-size:15px}
   #dock #btnView{font-size:0}
   #dock #btnView::after{content:"空中轨道";font-size:12px}
-  html.fp-mode #dock #btnView::after{content:"站在广场"}
+  html.fp-mode #dock #btnView::after{content:"第一人称"}
+html.tp-mode #dock #btnView::after{content:"第三人称"}
   #claim{bottom:calc(var(--safe-b) + 122px);padding:10px 22px;font-size:14px;white-space:nowrap}
   #hint{bottom:calc(var(--safe-b) + 168px)}
   #hint .big{font-size:19px;letter-spacing:.14em}
   #hint .sub{font-size:11px;line-height:1.55;letter-spacing:.04em}
   /* 展开面板：底部抽屉式，停在菜单栏上方，左右留边 */
   #params,#more,#handGuide{left:calc(var(--safe-l) + 8px);right:calc(var(--safe-r) + 8px);width:auto;bottom:calc(var(--safe-b) + 122px);max-height:min(54dvh,calc(100dvh - var(--safe-t) - var(--safe-b) - 252px))}
-  html.fp-mode #handGuide{left:calc(var(--safe-l) + 8px)}
+  html.ground-mode #handGuide{left:calc(var(--safe-l) + 8px)}
   #more .btn{padding:10px 14px}
   #stick{left:calc(var(--safe-l) + 10px);bottom:calc(var(--safe-b) + 122px);width:96px;height:96px}
   #stickKnob{left:28px;top:28px;width:40px;height:40px}
@@ -414,6 +415,23 @@ body.panel-open #hint{opacity:0!important}
 body.demo-on #hint,body.demo-on #dock{opacity:.0;pointer-events:none}
 .aboutBody .aboutMeta p{margin:.35em 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+#fpGame{display:none}
+html.ground-mode #fpGame{display:block}
+#fpCross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:11;color:rgba(234,244,248,.85);font-size:22px;text-shadow:0 1px 6px rgba(0,0,0,.7);pointer-events:none}
+#fpStatus{position:fixed;left:50%;top:calc(150px + env(safe-area-inset-top));transform:translateX(-50%);z-index:11;background:rgba(8,20,36,.62);border:1px solid var(--line);border-radius:999px;padding:7px 16px;color:#eaf4f8;font-size:13px;white-space:nowrap;pointer-events:none}
+#fpBubble{position:fixed;left:50%;top:38%;transform:translateX(-50%);z-index:11;background:rgba(255,233,168,.92);color:#4a3512;border-radius:14px;padding:8px 16px;font-size:15px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+#fpBubble.show{opacity:1}
+#fpActions{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));z-index:13;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#fpDress{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:14;display:none;flex-wrap:wrap;justify-content:center;gap:8px;max-width:min(92vw,560px);background:rgba(8,20,36,.78);border:1px solid var(--line);border-radius:18px;padding:12px;backdrop-filter:blur(8px)}
+#fpDress.show{display:flex}
+#fpDress .dTitle{width:100%;text-align:center;color:#ffe9a8;font-size:15px;font-weight:700}
+#fpDress button{min-width:76px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:rgba(20,42,66,.85);color:#eaf4f8;font-size:14px;font-weight:600}
+#fpDress button:active{background:rgba(127,219,218,.35)}
+#fpActions button{min-width:104px;min-height:56px;border-radius:16px;border:1px solid var(--line);background:rgba(10,24,40,.66);color:#eaf4f8;font-size:16px;font-weight:600;backdrop-filter:blur(6px)}
+#fpActions button.on{border-color:#7fdbda;color:#7fdbda}
+#fpActions button.ready{background:rgba(127,219,218,.32);box-shadow:0 0 14px rgba(127,219,218,.55)}
+@media (max-width:640px){#fpStatus{font-size:11px;top:calc(196px + env(safe-area-inset-top))}#fpActions{bottom:calc(210px + env(safe-area-inset-bottom))}#fpActions button{min-width:84px;min-height:50px;font-size:14px}#fpDress{bottom:calc(210px + env(safe-area-inset-bottom))}}
 </style>
 <script>
 /* ═════════ 作品信息（只改这里，「关于作品」会自动生成；留空的项目不会显示）═════════ */
@@ -505,7 +523,7 @@ try { document.querySelectorAll('meta[property="og:image"],meta[name="twitter:im
   <button class="btn" id="btnRec" type="button">录屏</button>
   <button class="btn" id="btnGallery" type="button">冰花画廊（0）</button>
   <button class="btn" id="btnLab" type="button">冰晶实验室（L）</button>
-  <button class="btn" id="btnArch" type="button">建筑知识（A）</button>
+  <button class="btn" id="btnArch" type="button">建筑知识（J）</button>
   <button class="btn" id="btnExhibit" type="button">手势与展览（E）</button>
   <button class="btn" id="btnQ" type="button">画质：自动</button>
   <button class="btn" id="btnSound" type="button">声音：开</button>
@@ -656,6 +674,7 @@ try { document.querySelectorAll('meta[property="og:image"],meta[name="twitter:im
 <div id="exCaption"></div>
 <div id="recBadge" title="点击停止录屏"><i></i>REC <span id="recTime">00:00</span></div>
 <div id="gallery" role="dialog" aria-modal="true" aria-label="冰花画廊"><div class="gHead"><b>冰花画廊</b><span class="gActs"><button class="btn" id="btnGalleryZip" type="button">全部导出 ZIP</button><button class="btn xBtn" id="btnCloseGallery" type="button" aria-label="关闭画廊" title="关闭（Esc）">✕</button></span></div><div id="galleryGrid"></div></div>
+<div id="fpGame"><div id="fpCross">+</div><div id="fpStatus"></div><div id="fpBubble"></div><div id="fpActions"><button id="fpBtnShovel" type="button">⛏ 铲雪</button><button id="fpBtnSnowman" type="button">⛄ 堆雪人</button><button id="fpBtnFeed" type="button">🐟 喂猫粮</button><button id="fpBtnPet" type="button">🤲 摸摸头</button><button id="fpBtnWand" type="button">🪶 逗猫棒</button><button id="fpBtnHold" type="button">🐱 抱猫</button><button id="fpBtnDress" type="button">🎩 装扮雪人</button></div><div id="fpDress"><div class="dTitle" id="fpDressTitle">雪人装扮</div><button data-dress="hat" type="button">🎩 帽子</button><button data-dress="scarf" type="button">🧣 围巾</button><button data-dress="nose" type="button">🥕 鼻子</button><button data-dress="eyes" type="button">👀 眼睛</button><button data-dress="arms" type="button">🌿 手臂</button><button data-dress="blush" type="button">🌸 腮红</button><button data-dress="glasses" type="button">🕶 墨镜</button><button data-dress="bow" type="button">🎀 蝴蝶结</button><button data-dress="done" type="button">✔ 完成</button></div></div>
 <div id="stick" aria-hidden="true"><div id="stickKnob"></div></div>
 
 
@@ -2077,11 +2096,15 @@ function renderShadow() {
 var orbitVel = { yaw: 0, pitch: 0, active: false };
 var handZoom = { until: 0, dist: 0 }; // 双手缩放镜头：期间「追踪冰晶」不再覆盖镜头距离
 var cam = { mode: 'orbit', auto: true, yaw: HOME.yaw, pitch: HOME.pitch, dist: HOME.dist, target: HOME.target.slice(), tYaw: HOME.yaw, tPitch: HOME.pitch, tDist: HOME.dist, tTarget: HOME.target.slice(),
-  fpPos: [-62, 1.7, 22], fpYaw: 1.206, fpPitch: 0, emphasis: 0 };
+  fpPos: [-62, 1.7, 22], fpYaw: 1.206, fpPitch: 0, tpYaw: 1.206, tpPitch: 0.34, tpDist: 7.5, playerYaw: 0, walkPhase: 0, moving: 0, emphasis: 0 };
+function isGround() { return cam.mode === 'fp' || cam.mode === 'tp'; }
 if (REDUCE) cam.auto = false;
 function camPose(c) {
   var eye, tgt, fwd;
   if (c.mode === 'fp') { var cp = Math.cos(c.fpPitch); fwd = [cp * Math.sin(c.fpYaw), Math.sin(c.fpPitch), -cp * Math.cos(c.fpYaw)]; eye = c.fpPos.slice(); tgt = v3add(eye, fwd); }
+  else if (c.mode === 'tp') { var cp3 = Math.cos(c.tpPitch); tgt = [c.fpPos[0], 1.45, c.fpPos[2]];
+    eye = [tgt[0] - Math.sin(c.tpYaw) * cp3 * c.tpDist, Math.max(0.6, tgt[1] + Math.sin(c.tpPitch) * c.tpDist), tgt[2] + Math.cos(c.tpYaw) * cp3 * c.tpDist];
+    fwd = v3norm(v3sub(tgt, eye)); }
   else { var cp2 = Math.cos(c.pitch); eye = [c.target[0] + c.dist * cp2 * Math.sin(c.yaw), Math.max(1.4, c.target[1] + c.dist * Math.sin(c.pitch)), c.target[2] + c.dist * cp2 * Math.cos(c.yaw)]; tgt = c.target; fwd = v3norm(v3sub(tgt, eye)); }
   var right = v3norm(v3cross(fwd, [0, 1, 0])), up = v3cross(right, fwd);
   return { eye: eye, tgt: tgt, fwd: fwd, right: right, up: up };
@@ -2167,14 +2190,16 @@ function trackStep(dt) {
   if (!pos) { endTrack(true); return; }
   var radius = f ? f.Rw * (f.growScale || 1) : 7;
   var prog = f ? clamp((now - f.born) / f.growMs, 0, 1) : 0.35;
-  if (cam.mode === 'fp') {
-    // 站在广场时只转头对准冰晶，不擅自挪动人的位置
+  if (isGround()) {
+    // 站在广场时只转头/转镜头对准冰晶，不擅自挪动人的位置
     var dx = pos[0] - cam.fpPos[0], dy = pos[1] - cam.fpPos[1], dz = pos[2] - cam.fpPos[2];
     var wantYaw = Math.atan2(dx, -dz), wantPitch = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -1.05, 1.05);
-    var dyaw = wantYaw - cam.fpYaw;
+    var curYaw = cam.mode === 'tp' ? cam.tpYaw : cam.fpYaw;
+    var dyaw = wantYaw - curYaw;
     while (dyaw > Math.PI) dyaw -= TAU; while (dyaw < -Math.PI) dyaw += TAU;
     var kf = 1 - Math.exp(-dt * 2.6);
-    cam.fpYaw += dyaw * kf; cam.fpPitch += (wantPitch - cam.fpPitch) * kf;
+    if (cam.mode === 'tp') cam.tpYaw += dyaw * kf;
+    else { cam.fpYaw += dyaw * kf; cam.fpPitch += (wantPitch - cam.fpPitch) * kf; }
     return;
   }
   // 空中轨道：焦点平滑移到冰晶，距离按冰晶大小与屏幕比例自动构图
@@ -2213,18 +2238,35 @@ function camStep(dt, t) {
     for (var i = 0; i < 3; i++) cam.target[i] += (cam.tTarget[i] - cam.target[i]) * k;
   } else {
     var f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - stick.y, s = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + stick.x;
-    var yw = (keys.arrowleft ? -1 : 0) + (keys.arrowright ? 0 : 0);
     var len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
-    var sp = (keys.shift ? 14 : 7) * dt, sy = Math.sin(cam.fpYaw), cy = Math.cos(cam.fpYaw);
-    if (len > 0) fpMove((sy * f + cy * s) * sp, (-cy * f + sy * s) * sp);
+    var viewYaw = cam.mode === 'tp' ? cam.tpYaw : cam.fpYaw;
+    var sp = (keys.shift ? 14 : 7) * dt, sy = Math.sin(viewYaw), cy = Math.cos(viewYaw);
+    var mvx = (sy * f + cy * s), mvz = (-cy * f + sy * s);
+    cam.moving = len > 0.05 ? Math.min(1, len) : 0;
+    if (len > 0.05) {
+      var ox = cam.fpPos[0], oz = cam.fpPos[2];
+      fpMove(mvx * sp, mvz * sp);
+      if (cam.fpPos[0] !== ox || cam.fpPos[2] !== oz) cam.walkPhase += dt * (keys.shift ? 13 : 9);
+      var wantPY = Math.atan2(mvx, mvz), dpy = wantPY - cam.playerYaw;
+      while (dpy > Math.PI) dpy -= TAU; while (dpy < -Math.PI) dpy += TAU;
+      cam.playerYaw += dpy * Math.min(1, dt * 10);
+    }
   }
   cam.emphasis *= Math.exp(-dt * 1.5);
 }
 function setView(mode) {
   if (cam.mode !== mode) cancelTrack();
-  cam.mode = mode; document.documentElement.classList.toggle('fp-mode', mode === 'fp');
-  $('btnView').textContent = mode === 'fp' ? '视角：站在广场' : '视角：空中轨道';
-  $('hintTxt').textContent = mode === 'fp' ? 'WASD 行走 · 拖动转头 · Shift 奔跑 · 按住空格哈气' : '拖动旋转 · 双指缩放/扭转 · 长按画面哈气 · 点一点地面、天空和冰花 · 数字键 1-8 弹冰琴 · B 画霜笔';
+  if (mode === 'tp' && cam.mode === 'fp') cam.tpYaw = cam.fpYaw;
+  if (mode === 'tp' && !cam._tpInit) { cam._tpInit = true; cam.playerYaw = Math.atan2(Math.sin(cam.tpYaw), -Math.cos(cam.tpYaw)); }       // 位置/朝向连续，不跳变
+  if (mode === 'fp' && cam.mode === 'tp') { cam.fpYaw = cam.tpYaw; cam.fpPitch = 0; }
+  cam.mode = mode;
+  document.documentElement.classList.toggle('fp-mode', mode === 'fp');
+  document.documentElement.classList.toggle('tp-mode', mode === 'tp');
+  document.documentElement.classList.toggle('ground-mode', mode === 'fp' || mode === 'tp');
+  $('btnView').textContent = mode === 'fp' ? '视角：第一人称' : mode === 'tp' ? '视角：第三人称' : '视角：空中轨道';
+  $('hintTxt').textContent = mode === 'fp' ? '第一人称 · WASD/摇杆行走 · 拖动转头 · C 切第三人称 · 铲雪堆雪人装扮 · 理工喵互动（1-4 工具 · F 智能互动）· 空格哈气'
+    : mode === 'tp' ? '第三人称 · WASD/摇杆移动人物 · 拖动环绕镜头 · 滚轮/双指缩放 · C 切第一人称 · 铲雪堆雪人装扮 · 理工喵互动（1-4 工具 · F 智能互动）'
+    : '拖动旋转 · 双指缩放/扭转 · 长按画面哈气 · 点一点地面、天空和冰花 · 数字键 1-8 弹冰琴 · B 画霜笔';
   if (mode === 'orbit') { cam.tYaw = cam.yaw; cam.tPitch = cam.pitch; cam.tDist = cam.dist; cam.tTarget = cam.target.slice(); }
 }
 function goTour(key) {
@@ -2236,6 +2278,531 @@ function goTour(key) {
   cam.tYaw = ty; cam.tPitch = s.pitch; cam.tDist = s.dist; cam.tTarget = s.pos.slice();
   Array.prototype.forEach.call(document.querySelectorAll('#tourBar .chip'), function (c) { c.classList.toggle('on', c.getAttribute('data-tour') === key); });
 }
+
+
+// ───────── 第一人称游戏：铲雪 · 堆雪人 · 理工喵 ─────────
+var FPG = { snow: 0, shoveled: 0, food: 5, tool: 'shovel', piles: [], snowmen: [], cats: [], parts: [], hintShown: false, foodTimer: 0 };
+(function () {
+  var basic = function (c) { return new THREE.MeshBasicMaterial({ color: c }); };
+  var MAT = { snow: basic(0xe8f1f8), snowDim: basic(0xc9d9e8), carrot: basic(0xe07b2a), coal: basic(0x1a1d24), branch: basic(0x5a4230), scarf: basic(0xc23b4e), heart: basic(0xff7d9c), star: basic(0xffd95e), pink: basic(0xf2a7b8), blue: basic(0x3b6ec2), green: basic(0x3f9e6e), gold: basic(0xf2c14e), white: basic(0xffffff) };
+  var GEO = { sph: new THREE.SphereGeometry(1, 14, 10), cone: new THREE.ConeGeometry(1, 1, 8), cyl: new THREE.CylinderGeometry(1, 1, 1, 8), box: new THREE.BoxGeometry(1, 1, 1) };
+  function mesh(geo, mat, x, y, z, sx, sy, sz) { var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); return m; }
+  function inPlaza(x, z) { return x > -92 && x < 70 && Math.abs(z) < 43 && !(x > -36 && x < 27 && Math.abs(z) < 17) && Math.hypot(x + 58, z) > 7; }
+  var rng = mulberry32(20261213);
+  // 雪堆
+  function makePile(x, z) {
+    var g = new THREE.Group();
+    g.add(mesh(GEO.sph, MAT.snow, 0, 0.18, 0, 1.5, 0.75, 1.5));
+    g.add(mesh(GEO.sph, MAT.snowDim, 0.7, 0.1, 0.4, 0.9, 0.45, 0.9));
+    g.add(mesh(GEO.sph, MAT.snow, -0.65, 0.08, -0.35, 0.8, 0.4, 0.8));
+    g.position.set(x, 0, z); scene.add(g);
+    return { g: g, x: x, z: z, hp: 3, respawnAt: 0 };
+  }
+  for (var i = 0; i < 16; i++) {
+    var px, pz, tries = 0;
+    do { px = -78 + rng() * 130; pz = -38 + rng() * 76; tries++; } while (!inPlaza(px, pz) && tries < 40);
+    FPG.piles.push(makePile(px, pz));
+  }
+  // 雪人
+  var snowmanSeq = 0;
+  function makeSnowman(x, z, yaw) {
+    var g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = yaw; scene.add(g);
+    snowmanSeq++;
+    return { g: g, x: x, z: z, stage: 0, born: performance.now(), phase: rng() * TAU, name: '雪人' + snowmanSeq + '号',
+      dress: { hat: 0, scarf: 0, nose: 0, eyes: 0, arms: 0, blush: false, glasses: false, bow: false }, dressG: null, label: null };
+  }
+  var DRESS_NAMES = { hat: ['红帽', '礼帽', '毛线帽', '不戴帽'], scarf: ['红围巾', '蓝围巾', '绿围巾', '双色围巾'],
+    nose: ['胡萝卜鼻', '辣椒鼻', '金鼻子'], eyes: ['煤球眼', '纽扣眼', '星星眼'], arms: ['树枝手', '扫帚手', '不伸手'] };
+  function buildDress(sm) {
+    if (sm.dressG) sm.g.remove(sm.dressG);
+    var g = new THREE.Group(), d = sm.dress; sm.dressG = g; sm.g.add(g);
+    // 鼻子
+    var noseMat = d.nose === 1 ? basic(0xd23b2e) : d.nose === 2 ? MAT.gold : MAT.carrot;
+    var nose = mesh(GEO.cone, noseMat, 0, 2.18, 0.78, 0.11, 0.55, 0.11); nose.rotation.x = Math.PI / 2 + (d.nose === 1 ? 0.35 : 0); g.add(nose);
+    // 眼睛
+    [-0.22, 0.22].forEach(function (ex) {
+      if (d.eyes === 1) { var b = mesh(GEO.cyl, MAT.blue, ex, 2.38, 0.62, 0.085, 0.04, 0.085); b.rotation.x = Math.PI / 2; g.add(b); }
+      else if (d.eyes === 2) { g.add(mesh(GEO.sph, MAT.star, ex, 2.38, 0.62, 0.08, 0.08, 0.05)); }
+      else g.add(mesh(GEO.sph, MAT.coal, ex, 2.38, 0.6, 0.07, 0.07, 0.07));
+    });
+    // 手臂
+    if (d.arms === 0) {
+      var aL = mesh(GEO.cyl, MAT.branch, -1.15, 1.55, 0, 0.05, 1.3, 0.05); aL.rotation.z = 1.0; g.add(aL);
+      var aR = mesh(GEO.cyl, MAT.branch, 1.15, 1.55, 0, 0.05, 1.3, 0.05); aR.rotation.z = -1.0; g.add(aR);
+    } else if (d.arms === 1) {
+      var aL2 = mesh(GEO.cyl, MAT.branch, -1.15, 1.55, 0, 0.05, 1.3, 0.05); aL2.rotation.z = 1.0; g.add(aL2);
+      var broom = mesh(GEO.cyl, MAT.branch, 1.3, 1.7, 0, 0.045, 1.7, 0.045); broom.rotation.z = -0.5; g.add(broom);
+      var br = mesh(GEO.cone, MAT.gold, 1.72, 2.42, 0, 0.22, 0.55, 0.22); br.rotation.z = -0.5 + Math.PI; g.add(br);
+    }
+    // 围巾
+    var scarfMat = d.scarf === 1 ? MAT.blue : d.scarf === 2 ? MAT.green : MAT.scarf;
+    g.add(mesh(GEO.cyl, scarfMat, 0, 1.78, 0, 0.62, 0.28, 0.62));
+    g.add(mesh(GEO.box, d.scarf === 3 ? MAT.blue : scarfMat, 0.35, 1.35, 0.55, 0.28, 0.7, 0.08));
+    if (d.scarf === 3) g.add(mesh(GEO.box, MAT.white, 0.35, 1.12, 0.56, 0.28, 0.14, 0.085));
+    // 帽子
+    if (d.hat === 0) {
+      g.add(mesh(GEO.cyl, MAT.scarf, 0, 2.72, 0, 0.52, 0.1, 0.52));
+      g.add(mesh(GEO.sph, MAT.scarf, 0, 2.78, 0, 0.44, 0.34, 0.44));
+      g.add(mesh(GEO.sph, MAT.white, 0, 3.12, 0, 0.13, 0.13, 0.13));
+    } else if (d.hat === 1) {
+      g.add(mesh(GEO.cyl, MAT.coal, 0, 2.74, 0, 0.62, 0.06, 0.62));
+      g.add(mesh(GEO.cyl, MAT.coal, 0, 3.05, 0, 0.42, 0.62, 0.42));
+      g.add(mesh(GEO.cyl, MAT.gold, 0, 2.82, 0, 0.44, 0.12, 0.44));
+    } else if (d.hat === 2) {
+      g.add(mesh(GEO.sph, MAT.blue, 0, 2.66, 0, 0.56, 0.42, 0.56));
+      g.add(mesh(GEO.cyl, MAT.white, 0, 2.56, 0, 0.58, 0.14, 0.58));
+      g.add(mesh(GEO.sph, MAT.pink, 0.3, 2.98, 0.2, 0.14, 0.14, 0.14));
+    }
+    // 腮红 / 墨镜 / 蝴蝶结
+    if (d.blush) [-0.42, 0.42].forEach(function (bx) { g.add(mesh(GEO.sph, MAT.pink, bx, 2.12, 0.5, 0.13, 0.09, 0.05)); });
+    if (d.glasses) {
+      [-0.24, 0.24].forEach(function (gx) { g.add(mesh(GEO.box, MAT.coal, gx, 2.4, 0.64, 0.3, 0.2, 0.04)); });
+      g.add(mesh(GEO.box, MAT.coal, 0, 2.44, 0.64, 0.2, 0.05, 0.04));
+    }
+    if (d.bow) {
+      var bowL = mesh(GEO.cone, MAT.pink, -0.2, 1.86, 0.58, 0.16, 0.34, 0.08); bowL.rotation.z = Math.PI / 2; g.add(bowL);
+      var bowR = mesh(GEO.cone, MAT.pink, 0.2, 1.86, 0.58, 0.16, 0.34, 0.08); bowR.rotation.z = -Math.PI / 2; g.add(bowR);
+      g.add(mesh(GEO.sph, MAT.scarf, 0, 1.86, 0.6, 0.09, 0.09, 0.09));
+    }
+  }
+  function snowmanStage(sm) {
+    sm.stage++;
+    if (sm.stage === 1) { sm.g.add(mesh(GEO.sph, MAT.snow, 0, 0.85, 0, 1.05, 0.95, 1.05)); }
+    else if (sm.stage === 2) { sm.g.add(mesh(GEO.sph, MAT.snow, 0, 2.15, 0, 0.68, 0.66, 0.68)); }
+    else if (sm.stage === 3) {
+      sm.g.add(mesh(GEO.sph, MAT.coal, 0, 1.15, 0.98, 0.08, 0.08, 0.08));
+      sm.g.add(mesh(GEO.sph, MAT.coal, 0, 0.8, 1.02, 0.08, 0.08, 0.08));
+      buildDress(sm);
+      sm.label = nameSprite('⛄ ' + sm.name); sm.label.position.set(0, 3.75, 0); sm.g.add(sm.label);
+    }
+  }
+  // 理工喵
+  function nameSprite(text) {
+    var c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    var x = c.getContext('2d'); x.font = 'bold 34px sans-serif'; x.textAlign = 'center';
+    x.fillStyle = 'rgba(8,20,36,.55)'; x.beginPath(); if(x.roundRect)x.roundRect(28,8,200,48,24); else x.rect(28,8,200,48); x.fill();
+    x.fillStyle = '#ffe9a8'; x.fillText(text, 128, 45);
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+    sp.scale.set(2.2, 0.55, 1); return sp;
+  }
+  var CAT_DEFS = [
+    { name: '理工喵·小雪', fur: 0xf2f0ea, patch: 0x8a8f9a, x: -48, z: 14 },
+    { name: '理工喵·煤球', fur: 0x2b2e36, patch: 0x2b2e36, x: -38, z: -20 },
+    { name: '理工喵·橘子', fur: 0xe89a4a, patch: 0xd97f30, x: 34, z: 24 },
+    { name: '理工喵·奶茶', fur: 0xd9c3a5, patch: 0xa98a68, x: 18, z: -30 }
+  ];
+  function makeCat(def) {
+    var fur = basic(def.fur), patch = basic(def.patch), pink = basic(0xf2a7b8);
+    var g = new THREE.Group(); g.position.set(def.x, 0, def.z);
+    var body = mesh(GEO.sph, fur, 0, 0.42, 0, 0.34, 0.3, 0.52); g.add(body);
+    g.add(mesh(GEO.sph, patch, 0.12, 0.58, -0.15, 0.2, 0.14, 0.26));
+    var head = new THREE.Group(); head.position.set(0, 0.72, 0.52); g.add(head);
+    head.add(mesh(GEO.sph, fur, 0, 0, 0, 0.3, 0.27, 0.28));
+    var earL = mesh(GEO.cone, fur, -0.17, 0.3, 0, 0.11, 0.26, 0.11); head.add(earL);
+    var earR = mesh(GEO.cone, fur, 0.17, 0.3, 0, 0.11, 0.26, 0.11); head.add(earR);
+    head.add(mesh(GEO.cone, pink, -0.17, 0.29, 0.05, 0.055, 0.15, 0.055));
+    head.add(mesh(GEO.cone, pink, 0.17, 0.29, 0.05, 0.055, 0.15, 0.055));
+    var eyeL = mesh(GEO.sph, MAT.coal, -0.11, 0.04, 0.26, 0.035, 0.045, 0.035); head.add(eyeL);
+    var eyeR = mesh(GEO.sph, MAT.coal, 0.11, 0.04, 0.26, 0.035, 0.045, 0.035); head.add(eyeR);
+    head.add(mesh(GEO.sph, pink, 0, -0.05, 0.28, 0.04, 0.03, 0.03));
+    [[-0.18, 0.32], [0.18, 0.32], [-0.18, -0.34], [0.18, -0.34]].forEach(function (p) { g.add(mesh(GEO.cyl, fur, p[0], 0.16, p[1], 0.07, 0.34, 0.07)); });
+    var tail = new THREE.Group(); tail.position.set(0, 0.55, -0.5); g.add(tail);
+    var t1 = mesh(GEO.cyl, patch, 0, 0.22, -0.1, 0.06, 0.55, 0.06); t1.rotation.x = 0.5; tail.add(t1);
+    var label = nameSprite(def.name); label.position.set(0, 1.45, 0); g.add(label);
+    scene.add(g);
+    return { g: g, head: head, tail: tail, eyeL: eyeL, eyeR: eyeR, label: label, name: def.name, x: def.x, z: def.z, yaw: rng() * TAU, tx: def.x, tz: def.z,
+      state: 'sit', stateUntil: performance.now() + 2000 + rng() * 4000, affection: 0, eatUntil: 0, followUntil: 0, phase: rng() * TAU, meowAt: performance.now() + 6000 + rng() * 12000, petUntil: 0, petCdAt: 0, wandCdAt: 0, held: false, pounce: null, moodAt: performance.now() + 8000 + rng() * 15000, greetCdAt: 0, chaseUntil: 0, chaseTarget: null, sleepUntil: 0 };
+  }
+  CAT_DEFS.forEach(function (d) { FPG.cats.push(makeCat(d)); });
+  // 玩家人物（第三人称可见）：冬装低多边形小人
+  FPG.avatar = (function () {
+    var coat = basic(0x2e5f8a), coatD = basic(0x24486a), skin = basic(0xf2c9a4), pants = basic(0x333a48), boot = basic(0x22242c);
+    var g = new THREE.Group();
+    var shadow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 20), new THREE.MeshBasicMaterial({ color: 0x0a1626, transparent: true, opacity: 0.35, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.03; g.add(shadow);
+    function limb(x, y, mat, r, len) { var piv = new THREE.Group(); piv.position.set(x, y, 0);
+      piv.add(mesh(GEO.cyl, mat, 0, -len / 2, 0, r, len, r)); g.add(piv); return piv; }
+    var legL = limb(-0.16, 0.86, pants, 0.11, 0.78), legR = limb(0.16, 0.86, pants, 0.11, 0.78);
+    legL.add(mesh(GEO.box, boot, 0, -0.82, 0.07, 0.17, 0.1, 0.3));
+    legR.add(mesh(GEO.box, boot, 0, -0.82, 0.07, 0.17, 0.1, 0.3));
+    var body = new THREE.Group(); g.add(body);
+    body.add(mesh(GEO.cyl, coat, 0, 1.18, 0, 0.34, 0.72, 0.27));
+    body.add(mesh(GEO.sph, coat, 0, 1.52, 0, 0.35, 0.2, 0.28));
+    body.add(mesh(GEO.box, MAT.white, 0, 1.2, 0.26, 0.07, 0.62, 0.04)); // 拉链
+    var armL = limb(-0.42, 1.46, coatD, 0.09, 0.62), armR = limb(0.42, 1.46, coatD, 0.09, 0.62);
+    armL.rotation.z = 0.14; armR.rotation.z = -0.14;
+    armL.add(mesh(GEO.sph, MAT.scarf, 0, -0.66, 0, 0.1, 0.1, 0.1)); // 手套
+    armR.add(mesh(GEO.sph, MAT.scarf, 0, -0.66, 0, 0.1, 0.1, 0.1));
+    body.add(mesh(GEO.cyl, MAT.scarf, 0, 1.66, 0, 0.24, 0.18, 0.24)); // 围巾
+    body.add(mesh(GEO.box, MAT.scarf, 0.14, 1.38, 0.27, 0.16, 0.42, 0.05));
+    var head = new THREE.Group(); head.position.set(0, 1.92, 0); body.add(head);
+    head.add(mesh(GEO.sph, skin, 0, 0, 0, 0.26, 0.28, 0.25));
+    head.add(mesh(GEO.sph, MAT.coal, -0.09, 0.03, 0.23, 0.03, 0.04, 0.03));
+    head.add(mesh(GEO.sph, MAT.coal, 0.09, 0.03, 0.23, 0.03, 0.04, 0.03));
+    head.add(mesh(GEO.sph, MAT.pink, -0.16, -0.07, 0.2, 0.06, 0.04, 0.03));
+    head.add(mesh(GEO.sph, MAT.pink, 0.16, -0.07, 0.2, 0.06, 0.04, 0.03));
+    head.add(mesh(GEO.sph, MAT.scarf, 0, 0.17, -0.02, 0.28, 0.2, 0.27)); // 毛线帽
+    head.add(mesh(GEO.cyl, MAT.white, 0, 0.1, 0, 0.29, 0.1, 0.29));
+    head.add(mesh(GEO.sph, MAT.white, 0, 0.4, 0, 0.1, 0.1, 0.1)); // 帽球
+    g.visible = false; scene.add(g);
+    return { g: g, body: body, head: head, armL: armL, armR: armR, legL: legL, legR: legR };
+  })();
+  function updateAvatar(dt, t) {
+    var a = FPG.avatar; if (!a) return;
+    a.g.visible = cam.mode === 'tp';
+    if (!a.g.visible) return;
+    a.g.position.set(cam.fpPos[0], Math.abs(Math.sin(cam.walkPhase)) * 0.07 * cam.moving, cam.fpPos[2]);
+    a.g.rotation.y = cam.playerYaw;
+    var sw = Math.sin(cam.walkPhase) * 0.65 * cam.moving;
+    a.legL.rotation.x = sw; a.legR.rotation.x = -sw;
+    var holding = FPG.cats.some(function (c) { return c.held; });
+    if (holding) { a.armL.rotation.x = -1.05; a.armR.rotation.x = -1.05; } // 抱猫姿势
+    else { a.armL.rotation.x = -sw * 0.8; a.armR.rotation.x = sw * 0.8; }
+    a.body.position.y = Math.sin(t * 2) * 0.015 + Math.abs(Math.sin(cam.walkPhase)) * 0.03 * cam.moving;
+    a.head.rotation.y = Math.sin(t * 0.6) * 0.08 * (1 - cam.moving);
+  }
+  // 粒子（雪粒/爱心）
+  function burst(x, y, z, color, n, up) {
+    for (var i = 0; i < n; i++) {
+      var m = mesh(GEO.sph, color === 'heart' ? MAT.heart : color === 'star' ? MAT.star : MAT.snow, x, y, z, 0.07, 0.07, 0.07);
+      scene.add(m);
+      FPG.parts.push({ m: m, vx: (rng() - 0.5) * 2.4, vy: up + rng() * 1.6, vz: (rng() - 0.5) * 2.4, life: 0.9 + rng() * 0.5, heart: color === 'heart' });
+    }
+  }
+  function meow() {
+    try {
+      if (!AC || !soundOn) return; var t = AC.currentTime;
+      var o = AC.createOscillator(), gn = AC.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(620, t);
+      o.frequency.exponentialRampToValueAtTime(880, t + 0.12);
+      o.frequency.exponentialRampToValueAtTime(520, t + 0.34);
+      gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.06, t + 0.08);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+      o.connect(gn); gn.connect(master || AC.destination); o.start(t); o.stop(t + 0.42);
+    } catch (e) {}
+  }
+  function bubble(text) { var b = $('fpBubble'); if (!b) return; b.textContent = text; b.classList.add('show'); clearTimeout(bubble._t); bubble._t = setTimeout(function () { b.classList.remove('show'); }, 1800); }
+  function dist2(x, z) { return Math.hypot(cam.fpPos[0] - x, cam.fpPos[2] - z); }
+  function nearest(list, maxD, filter) {
+    var best = null, bd = maxD;
+    list.forEach(function (o) { if (filter && !filter(o)) return; var d = dist2(o.x, o.z); if (d < bd) { bd = d; best = o; } });
+    return best;
+  }
+  function affLevel(c) { return c.affection >= 9 ? '形影不离' : c.affection >= 6 ? '亲密' : c.affection >= 3 ? '熟悉' : '陌生'; }
+  function paint() {
+    var el = $('fpStatus'); if (!el) return;
+    var aff = FPG.cats.reduce(function (s, c) { return s + c.affection; }, 0);
+    var nc = nearest(FPG.cats, 6);
+    el.textContent = '❄ 雪量 ' + FPG.snow + ' · 已铲 ' + FPG.shoveled + ' 堆 · ⛄ 雪人 ' + FPG.snowmen.filter(function (s) { return s.stage >= 3; }).length + ' · 🐟 猫粮 ' + FPG.food + ' · ❤ 好感 ' + aff +
+      (nc ? ' · ' + nc.name.replace('理工喵·', '') + '（' + affLevel(nc) + ' ' + nc.affection + '）' : '');
+    [['fpBtnShovel', 'shovel'], ['fpBtnSnowman', 'snowman'], ['fpBtnFeed', 'feed'], ['fpBtnWand', 'wand']].forEach(function (p) {
+      var b = $(p[0]); if (b) b.classList.toggle('on', FPG.tool === p[1]);
+    });
+    var nearPile = !!nearest(FPG.piles, 4.6, function (p) { return p.hp > 0; });
+    var nearCat = !!nearest(FPG.cats, 4.2);
+    var nearSm = !!nearest(FPG.snowmen, 5, function (o) { return o.stage >= 3; });
+    var held = FPG.cats.filter(function (c) { return c.held; })[0];
+    var bs = $('fpBtnShovel'), bf = $('fpBtnFeed'), bm = $('fpBtnSnowman');
+    if (bs) bs.classList.toggle('ready', nearPile);
+    if (bf) bf.classList.toggle('ready', nearCat && FPG.food > 0);
+    if (bm) bm.classList.toggle('ready', FPG.snow >= 3);
+    var bp = $('fpBtnPet'); if (bp) bp.classList.toggle('ready', nearCat);
+    var bw = $('fpBtnWand'); if (bw) bw.classList.toggle('ready', !!nearest(FPG.cats, 14));
+    var bh = $('fpBtnHold');
+    if (bh) { bh.textContent = held ? '🐱 放下' + held.name.replace('理工喵·', '') : '🐱 抱猫'; bh.classList.toggle('ready', !!held || !!(nc && nc.affection >= 3 && dist2(nc.x, nc.z) < 4.2)); }
+    var bd = $('fpBtnDress'); if (bd) bd.classList.toggle('ready', nearSm);
+  }
+  function doShovel() {
+    var p = nearest(FPG.piles, 4.6, function (o) { return o.hp > 0; });
+    if (!p) { toast('走近一堆雪再铲（广场上亮白色的雪堆）'); return false; }
+    p.hp--; FPG.snow += 2; burst(p.x, 0.7, p.z, 'snow', 16, 1.6); buzz(14);
+    if (p.hp <= 0) { FPG.shoveled++; p.g.visible = false; p.respawnAt = performance.now() + 25000; toast('铲完一堆！已铲 ' + FPG.shoveled + ' 堆，雪量 +' + 2); }
+    else { p.g.scale.multiplyScalar(0.68); toast('铲到雪了，雪量 ' + FPG.snow + '（堆雪人每阶段需 3）'); }
+    paint(); return true;
+  }
+  function doSnowman() {
+    if (FPG.snow < 3) { toast('雪量不足：先铲雪攒够 3 点雪量'); return false; }
+    var sm = nearest(FPG.snowmen, 4.5, function (o) { return o.stage < 3; });
+    if (!sm) {
+      var fx = cam.fpPos[0] + Math.sin(cam.fpYaw) * 2.6, fz = cam.fpPos[2] - Math.cos(cam.fpYaw) * 2.6;
+      if (!inPlaza(fx, fz)) { toast('这里堆不了，换个空地试试'); return false; }
+      sm = makeSnowman(fx, fz, -cam.fpYaw); FPG.snowmen.push(sm);
+    }
+    FPG.snow -= 3; snowmanStage(sm); burst(sm.x, 1.4, sm.z, 'snow', 14, 1.2); buzz(16);
+    toast(sm.stage >= 3 ? '⛄ 雪人堆好了！胡萝卜鼻子、围巾都齐了' : '雪人第 ' + sm.stage + '/3 阶段，再堆 ' + (3 - sm.stage) + ' 次完成');
+    paint(); return true;
+  }
+  function doFeed() {
+    var c = nearest(FPG.cats, 4.2);
+    if (!c) { toast('走近一只理工喵再喂（看名字牌）'); return false; }
+    if (FPG.food <= 0) { toast('猫粮没了，等一会儿会自动补货'); return false; }
+    FPG.food--; c.affection++; c.eatUntil = performance.now() + 2600; c.state = 'eat';
+    burst(c.x, 1.0, c.z, 'heart', 8, 0.9); meow(); buzz(12);
+    bubble(c.name + '：喵~ ❤ 好感 ' + c.affection);
+    if (c.affection >= 3) { c.followUntil = performance.now() + 20000; toast(c.name + ' 跟你亲近了，会跟随你一会儿'); }
+    paint(); return true;
+  }
+  function doPet() {
+    var c = nearest(FPG.cats, 4.2);
+    if (!c) { toast('走近一只理工喵再摸摸头'); return false; }
+    if (c.held) { toast(c.name + ' 正在你怀里呢'); return false; }
+    var now = performance.now();
+    c.petUntil = now + 1800; c.state = 'sit'; c.stateUntil = now + 2200;
+    burst(c.x, 1.05, c.z, 'heart', 7, 0.9); buzz(10);
+    if (now >= c.petCdAt) {
+      c.petCdAt = now + 8000; c.affection++;
+      bubble(c.name + '：呼噜呼噜~ ❤ 好感 ' + c.affection + '（' + affLevel(c) + '）');
+      if (c.affection === 3) toast(c.name + ' 和你熟悉了，可以抱它了（🐱 抱猫）');
+    } else bubble(c.name + '：喵~（刚摸过啦）');
+    if (rng() < 0.5) meow();
+    paint(); return true;
+  }
+  function doWand() {
+    var c = nearest(FPG.cats, 14, function (o) { return !o.held && !o.pounce; });
+    if (!c) { toast('附近没有理工喵，逗猫棒没猫理'); return false; }
+    var fx = cam.fpPos[0] + Math.sin(cam.fpYaw) * 3 + (rng() - 0.5) * 1.6;
+    var fz = cam.fpPos[2] - Math.cos(cam.fpYaw) * 3 + (rng() - 0.5) * 1.6;
+    if (!inPlaza(fx, fz)) { fx = c.x + (rng() - 0.5) * 3; fz = c.z + (rng() - 0.5) * 3; }
+    burst(fx, 0.5, fz, 'star', 6, 1.1); buzz(12);
+    c.pounce = { fx: c.x, fz: c.z, tx: fx, tz: fz, t0: performance.now(), dur: 750 };
+    c.state = 'pounce';
+    bubble(c.name + '：盯——！');
+    paint(); return true;
+  }
+  function doHold() {
+    var held = FPG.cats.filter(function (c) { return c.held; })[0];
+    if (held) {
+      held.held = false;
+      held.x = cam.fpPos[0] + Math.sin(cam.fpYaw) * 1.6; held.z = cam.fpPos[2] - Math.cos(cam.fpYaw) * 1.6;
+      held.g.position.y = 0; held.state = 'sit'; held.stateUntil = performance.now() + 3000;
+      bubble(held.name + '：喵~'); meow(); buzz(10);
+      toast('把 ' + held.name + ' 放下了'); paint(); return true;
+    }
+    var c = nearest(FPG.cats, 4.2);
+    if (!c) { toast('走近一只理工喵再抱'); return false; }
+    if (c.affection < 3) { toast(c.name + ' 还不熟（好感 ' + c.affection + '/3），先喂食、摸头、逗它玩'); return false; }
+    c.held = true; c.pounce = null; c.followUntil = 0;
+    burst(c.x, 1.0, c.z, 'heart', 8, 0.9); meow(); buzz(14);
+    bubble(c.name + '：喵呜~ ❤');
+    toast('抱起 ' + c.name + ' 了，再点一次放下');
+    paint(); return true;
+  }
+  var dressTarget = null;
+  function doDress() {
+    var sm = nearest(FPG.snowmen, 5, function (o) { return o.stage >= 3; });
+    if (!sm) { toast('走近一个堆好的雪人再装扮'); return false; }
+    dressTarget = sm;
+    var panel = $('fpDress'), title = $('fpDressTitle');
+    if (title) title.textContent = '🎩 装扮「' + sm.name + '」· 点按钮轮换饰品';
+    if (panel) panel.classList.add('show');
+    buzz(10); paint(); return true;
+  }
+  function dressCycle(kind) {
+    if (!dressTarget) return;
+    if (kind === 'done') { var panel = $('fpDress'); if (panel) panel.classList.remove('show'); toast('⛄ ' + dressTarget.name + ' 装扮完成，拍照留念吧！'); dressTarget = null; return; }
+    var d = dressTarget.dress;
+    if (kind === 'blush' || kind === 'glasses' || kind === 'bow') {
+      d[kind] = !d[kind];
+      toast((kind === 'blush' ? '腮红' : kind === 'glasses' ? '墨镜' : '蝴蝶结') + (d[kind] ? '戴上啦' : '摘下啦'));
+    } else {
+      d[kind] = (d[kind] + 1) % DRESS_NAMES[kind].length;
+      toast('换成：' + DRESS_NAMES[kind][d[kind]]);
+    }
+    buildDress(dressTarget);
+    burst(dressTarget.x, 2.6, dressTarget.z, 'star', 8, 1.0); buzz(10);
+    paint();
+  }
+  function interact(tool) {
+    if (!isGround()) { setView('fp'); }
+    var ok;
+    if (tool) {
+      FPG.tool = tool;
+      ok = tool === 'shovel' ? doShovel() : tool === 'snowman' ? doSnowman() : tool === 'feed' ? doFeed() :
+        tool === 'pet' ? doPet() : tool === 'wand' ? doWand() : tool === 'hold' ? doHold() : doDress();
+    } else if (FPG.tool === 'wand') {
+      ok = doWand();
+    } else {
+      // F 智能互动：按最近对象选择 猫→摸头 / 雪人→装扮 / 雪堆→铲雪
+      var c = nearest(FPG.cats, 4.2), sm = nearest(FPG.snowmen, 5, function (o) { return o.stage >= 3; }),
+        pl = nearest(FPG.piles, 4.6, function (o) { return o.hp > 0; });
+      var opts = [];
+      if (c) opts.push([dist2(c.x, c.z), 'pet']);
+      if (sm) opts.push([dist2(sm.x, sm.z), 'dress']);
+      if (pl) opts.push([dist2(pl.x, pl.z), 'shovel']);
+      opts.sort(function (a, b) { return a[0] - b[0]; });
+      if (opts.length) { FPG.tool = opts[0][1]; ok = opts[0][1] === 'pet' ? doPet() : opts[0][1] === 'dress' ? doDress() : doShovel(); }
+      else ok = FPG.tool === 'snowman' ? doSnowman() : FPG.tool === 'feed' ? doFeed() : doShovel();
+    }
+    paint(); return ok;
+  }
+  window.__fpGame = { state: FPG, avatar: function () { return FPG.avatar; }, interact: interact, shovel: doShovel, snowman: doSnowman, feed: doFeed, pet: doPet, wand: doWand, hold: doHold, dress: doDress, dressCycle: dressCycle, paint: paint };
+  // UI 绑定
+  [['fpBtnShovel', 'shovel'], ['fpBtnSnowman', 'snowman'], ['fpBtnFeed', 'feed'], ['fpBtnPet', 'pet'], ['fpBtnWand', 'wand'], ['fpBtnHold', 'hold'], ['fpBtnDress', 'dress']].forEach(function (p) {
+    var b = $(p[0]); if (b) b.addEventListener('click', function () { interact(p[1]); this.blur(); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#fpDress button[data-dress]'), function (b) {
+    b.addEventListener('click', function () { dressCycle(b.getAttribute('data-dress')); this.blur(); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!isGround() || !started || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target && (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable)) return;
+    var k = e.key.toLowerCase();
+    if (k === '1') { FPG.tool = 'shovel'; paint(); }
+    else if (k === '2') { FPG.tool = 'snowman'; paint(); }
+    else if (k === '3') { FPG.tool = 'feed'; paint(); }
+    else if (k === '4') { FPG.tool = 'wand'; paint(); }
+    else if (k === 'f') interact();
+  });
+  var _setView = setView;
+  setView = function (mode) {
+    _setView(mode);
+    if (mode === 'fp' || mode === 'tp') {
+      paint();
+      if (!FPG.hintShown) { FPG.hintShown = true; toast('玩法：铲雪攒雪量→堆雪人→装扮；理工喵可喂食/摸头/逗猫棒(4)/抱猫，F 智能互动；C 切换第一/第三人称'); }
+      else if (mode === 'tp') toast('第三人称：WASD/摇杆移动人物，拖动环绕镜头，滚轮/双指缩放，C 切回第一人称');
+    }
+  };
+  // 每帧更新
+  window.fpGameStep = function (dt, t) {
+    updateAvatar(dt, t);
+    var now = performance.now();
+    FPG.foodTimer += dt;
+    if (FPG.foodTimer > 30) { FPG.foodTimer = 0; if (FPG.food < 9) { FPG.food++; paint(); } }
+    FPG.piles.forEach(function (p) {
+      if (p.hp <= 0 && now > p.respawnAt) {
+        var x, z, tries = 0;
+        do { x = -78 + rng() * 130; z = -38 + rng() * 76; tries++; } while (!inPlaza(x, z) && tries < 40);
+        p.x = x; p.z = z; p.hp = 3; p.g.position.set(x, 0, z); p.g.scale.set(1, 1, 1); p.g.visible = true;
+      }
+    });
+    FPG.snowmen.forEach(function (sm) {
+      if (sm.stage >= 3) {
+        sm.g.rotation.z = Math.sin(t * 1.4 + sm.phase) * 0.025;
+        var melt = Math.max(0.9, 1 - (now - sm.born) / 600000 * 0.1); // 10 分钟轻微融化变矮至 90%
+        sm.g.scale.set(2 - melt > 1.06 ? 1.06 : 2 - melt, melt, 2 - melt > 1.06 ? 1.06 : 2 - melt);
+      }
+    });
+    // 猫猫社交：偶尔追逐或贴贴睡觉
+    if (!FPG._socialAt) FPG._socialAt = now + 15000;
+    if (now > FPG._socialAt) {
+      FPG._socialAt = now + 18000 + rng() * 20000;
+      var free = FPG.cats.filter(function (c) { return !c.held && !c.pounce; });
+      if (free.length >= 2) {
+        var a1 = free[(rng() * free.length) | 0], b1 = free[(rng() * free.length) | 0];
+        if (a1 !== b1) {
+          if (rng() < 0.55) { a1.chaseTarget = b1; a1.chaseUntil = now + 6000; bubble(a1.name + ' 追着 ' + b1.name + ' 跑！'); }
+          else { a1.sleepUntil = now + 9000; b1.sleepUntil = now + 9000; a1.tx = b1.x + 0.8; a1.tz = b1.z + 0.3; a1.state = 'walk'; a1.stateUntil = now + 9000; bubble(a1.name + ' 和 ' + b1.name + ' 贴贴睡觉 Zzz'); }
+        }
+      }
+    }
+    for (var i = FPG.parts.length - 1; i >= 0; i--) {
+      var pt = FPG.parts[i]; pt.life -= dt;
+      pt.m.position.x += pt.vx * dt; pt.m.position.y += pt.vy * dt; pt.m.position.z += pt.vz * dt;
+      pt.vy -= (pt.heart ? -0.4 : 3.2) * dt;
+      if (pt.life <= 0 || pt.m.position.y < 0) { scene.remove(pt.m); FPG.parts.splice(i, 1); }
+    }
+    FPG.cats.forEach(function (c) {
+      var dPlayer = dist2(c.x, c.z);
+      var petting = now < c.petUntil;
+      c.tail.rotation.z = Math.sin(t * (petting ? 7.5 : 3.2) + c.phase) * (petting ? 0.65 : 0.45);
+      var eyeSquint = petting || now < c.sleepUntil ? 0.25 : 1;
+      c.eyeL.scale.y = 0.045 * eyeSquint; c.eyeR.scale.y = 0.045 * eyeSquint;
+      if (c.label) c.label.visible = !c.held;
+      if (c.held) {
+        if (cam.mode === 'tp') {
+          c.x = cam.fpPos[0] + Math.sin(cam.playerYaw) * 0.55;
+          c.z = cam.fpPos[2] + Math.cos(cam.playerYaw) * 0.55;
+          c.yaw = cam.playerYaw;
+          c.g.position.y = 0.98 + Math.sin(t * 2.4 + c.phase) * 0.03;
+        } else {
+          var hx = cam.fpPos[0] + Math.sin(cam.fpYaw) * 0.95, hz = cam.fpPos[2] - Math.cos(cam.fpYaw) * 0.95;
+          c.x = hx; c.z = hz;
+          c.yaw = Math.atan2(Math.sin(cam.fpYaw), -Math.cos(cam.fpYaw));
+          c.g.position.y = 0.62 + Math.sin(t * 2.4 + c.phase) * 0.03; // 怀里呼吸起伏
+        }
+        c.head.rotation.x = 0.15 + Math.sin(t * 2 + c.phase) * 0.06;
+        if (now > c.meowAt) { c.meowAt = now + 9000 + rng() * 12000; meow(); bubble(c.name + '：喵呜~ ❤'); }
+      } else if (c.pounce) {
+        var pu = Math.min(1, (now - c.pounce.t0) / c.pounce.dur);
+        c.x = c.pounce.fx + (c.pounce.tx - c.pounce.fx) * pu;
+        c.z = c.pounce.fz + (c.pounce.tz - c.pounce.fz) * pu;
+        c.yaw = Math.atan2(c.pounce.tx - c.pounce.fx, c.pounce.tz - c.pounce.fz);
+        c.g.position.y = Math.sin(pu * Math.PI) * 0.85;
+        c.head.rotation.x = 0.3;
+        if (pu >= 1) {
+          c.pounce = null; c.g.position.y = 0; c.state = 'sit'; c.stateUntil = now + 2500;
+          burst(c.x, 0.6, c.z, 'star', 10, 1.2); meow();
+          if (now >= c.wandCdAt) { c.wandCdAt = now + 10000; c.affection++; bubble(c.name + ' 扑到啦！❤ 好感 ' + c.affection + '（' + affLevel(c) + '）'); paint(); }
+          else bubble(c.name + '：扑到啦！');
+        }
+      } else if (petting) {
+        c.head.rotation.x = 0.42 + Math.sin(t * 6 + c.phase) * 0.08;
+        c.g.position.y = 0;
+        var wantYawP = Math.atan2(cam.fpPos[0] - c.x, cam.fpPos[2] - c.z);
+        c.yaw += angDiff(wantYawP, c.yaw) * Math.min(1, dt * 5);
+      } else if (now < c.chaseUntil && c.chaseTarget && !c.chaseTarget.held) {
+        moveCat(c, c.chaseTarget.x, c.chaseTarget.z, dt, 3.8, t);
+        c.head.rotation.x = 0;
+        if (Math.hypot(c.chaseTarget.x - c.x, c.chaseTarget.z - c.z) < 1.1) { c.chaseUntil = 0; bubble(c.name + '：抓到你啦！'); burst(c.x, 0.8, c.z, 'heart', 5, 0.8); }
+      } else if (now < c.sleepUntil) {
+        c.head.rotation.x = 0.35; c.g.position.y = 0;
+        if (c.state === 'walk' && Math.hypot(c.tx - c.x, c.tz - c.z) > 0.9) moveCat(c, c.tx, c.tz, dt, 1.6, t);
+      } else if (c.affection >= 6 && isGround() && dPlayer > 6 && dPlayer < 26 && now > c.greetCdAt && now >= c.followUntil) {
+        // 好感高主动跑来迎接
+        moveCat(c, cam.fpPos[0], cam.fpPos[2], dt, 4.2, t);
+        c.head.rotation.x = -0.1;
+        if (dPlayer < 7) { c.greetCdAt = now + 45000; meow(); bubble(c.name + ' 跑来迎接你：喵~ ❤'); }
+      } else if (now < c.eatUntil) {
+        c.head.rotation.x = 0.55 + Math.sin(t * 9 + c.phase) * 0.14;
+        c.g.position.y = 0;
+      } else if (now < c.followUntil && dPlayer > 2.2) {
+        moveCat(c, cam.fpPos[0], cam.fpPos[2], dt, 3.4, t);
+        c.head.rotation.x = 0;
+      } else if (dPlayer < 5 && isGround()) {
+        // 看向玩家，太近就蹭腿绕圈
+        var wantYaw = Math.atan2(cam.fpPos[0] - c.x, cam.fpPos[2] - c.z);
+        c.yaw += angDiff(wantYaw, c.yaw) * Math.min(1, dt * 5);
+        c.head.rotation.x = -0.12;
+        if (dPlayer < 1.6 && c.affection > 0) {
+          var a = t * 1.6 + c.phase;
+          moveCat(c, cam.fpPos[0] + Math.sin(a) * 1.1, cam.fpPos[2] + Math.cos(a) * 1.1, dt, 1.8, t);
+        } else c.g.position.y = 0;
+        if (now > c.meowAt) { c.meowAt = now + 9000 + rng() * 14000; meow(); bubble(c.name + '：喵~'); }
+        if (now > c.moodAt) {
+          c.moodAt = now + 16000 + rng() * 20000;
+          var moods = c.affection >= 6 ? ['好开心~ ❤', '蹭蹭你~', '喵呜~'] : c.affection >= 3 ? ['喵~', '想吃小鱼干…', '打个哈欠~'] : ['喵？', '有点饿了…', '困了… Zzz'];
+          bubble(c.name + '：' + moods[(rng() * moods.length) | 0]);
+        }
+      } else {
+        c.head.rotation.x = Math.sin(t * 0.8 + c.phase) * 0.1;
+        if (now > c.stateUntil) {
+          if (c.state === 'sit') {
+            c.state = 'walk'; c.stateUntil = now + 6000 + rng() * 6000;
+            var tx, tz, tr = 0;
+            do { tx = c.x + (rng() - 0.5) * 46; tz = c.z + (rng() - 0.5) * 36; tr++; } while (!inPlaza(tx, tz) && tr < 30);
+            c.tx = tx; c.tz = tz;
+          } else { c.state = 'sit'; c.stateUntil = now + 3000 + rng() * 6000; }
+        }
+        if (c.state === 'walk') {
+          if (Math.hypot(c.tx - c.x, c.tz - c.z) < 0.8) { c.state = 'sit'; c.stateUntil = now + 3000 + rng() * 5000; }
+          else moveCat(c, c.tx, c.tz, dt, 1.5, t);
+        } else c.g.position.y = 0;
+      }
+      c.g.position.x = c.x; c.g.position.z = c.z; c.g.rotation.y = c.yaw;
+    });
+    if (isGround() && (frame._fpgTick = (frame._fpgTick || 0) + 1) % 20 === 0) paint();
+  };
+  function angDiff(a, b) { var d = a - b; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; }
+  function moveCat(c, tx, tz, dt, speed, t) {
+    var dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz); if (d < 0.05) return;
+    var wantYaw = Math.atan2(dx, dz);
+    c.yaw += angDiff(wantYaw, c.yaw) * Math.min(1, dt * 6);
+    var step = Math.min(d, speed * dt);
+    c.x += Math.sin(c.yaw) * step; c.z += Math.cos(c.yaw) * step;
+    c.g.position.y = Math.abs(Math.sin(t * 9 + c.phase)) * 0.06;
+  }
+  paint();
+})();
 
 // ───────── 冰花（three.js 版） ─────────
 var flowers = [], flowerSeq = 0, userSeq = 0, lastInfo = null, nucleus = null, sparks = [], mist = []; // userSeq：用户冰花序号，uid 与卡面 NO 共用
@@ -2324,7 +2891,7 @@ function onBloom(f) {
 var started = false, cardOpen = false, breath = { on: false, t0: 0, N: [0, 20, 0], accum: 0, src: '' }, anchorSeq = 0;
 function anchorNow() {
   var P = camPose(cam), j = (anchorSeq++ % 3) - 1;
-  if (cam.mode === 'fp') return [P.eye[0] + P.fwd[0] * 16 + P.right[0] * j * 5, Math.max(6, P.eye[1] + P.fwd[1] * 16 + 3), P.eye[2] + P.fwd[2] * 16 + P.right[2] * j * 5];
+  if (isGround()) return [P.eye[0] + P.fwd[0] * 16 + P.right[0] * j * 5, Math.max(6, P.eye[1] + P.fwd[1] * 16 + 3), P.eye[2] + P.fwd[2] * 16 + P.right[2] * j * 5];
   // 冰花锚点固定在教堂前方环带内（不随镜头位置漂移，避免追踪焦点一朵朵把镜头带离教堂）
   var toCam = [P.eye[0] - HOME.target[0], 0, P.eye[2] - HOME.target[2]], tl = Math.hypot(toCam[0], toCam[2]) || 1;
   toCam = [toCam[0] / tl, 0, toCam[2] / tl];
@@ -2356,7 +2923,7 @@ function mistUpdate(dt, now) {
     breath.accum += (110 + held * 0.07) * dt;
     while (breath.accum >= 1 && mist.length < 620) {
       breath.accum -= 1; var p, v;
-      if (cam.mode === 'fp') { p = v3add(v3add(P.eye, v3mul(P.fwd, 0.7)), [0, -0.22, 0]); v = v3add(v3mul(P.fwd, 3 + Math.random() * 2.2), [(Math.random() - 0.5) * 1.2, 0.4 + Math.random() * 0.6, (Math.random() - 0.5) * 1.2]); }
+      if (isGround()) { p = v3add(v3add(P.eye, v3mul(P.fwd, 0.7)), [0, -0.22, 0]); v = v3add(v3mul(P.fwd, 3 + Math.random() * 2.2), [(Math.random() - 0.5) * 1.2, 0.4 + Math.random() * 0.6, (Math.random() - 0.5) * 1.2]); }
       else { p = [N[0] + (Math.random() - 0.5) * 1.6, Math.max(0.4, N[1] - 11), N[2] + (Math.random() - 0.5) * 1.6]; v = [(Math.random() - 0.5) * 1.4, 3.2 + Math.random() * 2.5, (Math.random() - 0.5) * 1.4]; }
       mist.push({ p: p, v: v, age: 0, life: 1.8 + Math.random() * 1.1, sz: 1.2 + Math.random() * 1.6, ph: Math.random() * TAU });
     }
@@ -2521,7 +3088,7 @@ function startExperience() {
 $('btnStart').addEventListener('click', startExperience);
 $('btnHold').addEventListener('pointerdown', function (e) { e.preventDefault(); this.setPointerCapture(e.pointerId); breathStart('btn'); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { $('btnHold').addEventListener(ev, function () { breathEnd(); }); });
-$('btnView').addEventListener('click', function () { setView(cam.mode === 'fp' ? 'orbit' : 'fp'); this.blur(); });
+$('btnView').addEventListener('click', function () { setView(cam.mode === 'orbit' ? 'fp' : cam.mode === 'fp' ? 'tp' : 'orbit'); this.blur(); });
 $('btnSound').addEventListener('click', function () { soundOn = !soundOn; this.textContent = soundOn ? '声音：开' : '声音：关'; if (soundOn) audioResume(); ambientSet(); this.blur(); });
 $('claim').addEventListener('click', openCard);
 $('btnCloseCard').addEventListener('click', closeCard); $('btnCloseCardTop').addEventListener('click', closeCard);
@@ -2548,10 +3115,11 @@ document.addEventListener('keydown', function (e) {
   if (k === 'escape') { if ($('gallery').classList.contains('show')) galleryClose(); else if (cardOpen) closeCard(); else { $('params').classList.remove('show'); $('more').classList.remove('show'); $('handGuide').classList.remove('show'); } return; }
   if (k === 'space') { e.preventDefault(); if (!e.repeat) breathStart('key'); return; }
   keys[k] = true; if (e.shiftKey) keys.shift = true;
-  if (k === 'v' && started) setView(cam.mode === 'fp' ? 'orbit' : 'fp');
-  if (k === 'g' && started && !e.repeat) { if (HAND.state.running) HAND.stop('已关闭'); else HAND.start(); }
-  if (k === 'h' && started && !e.repeat) HAND.showGuide();
-  if (k === 't' && started && !e.repeat) setTrackOn(!track.on);
+  if (k === 'v' && started && !e.repeat) setView(isGround() ? 'orbit' : 'fp');
+  if (k === 'c' && started && !e.repeat) setView(cam.mode === 'tp' ? 'fp' : 'tp');
+  if (k === 'g' && started && !isGround() && !e.repeat) { if (HAND.state.running) HAND.stop('已关闭'); else HAND.start(); }
+  if (k === 'h' && started && !isGround() && !e.repeat) HAND.showGuide();
+  if (k === 't' && started && !isGround() && !e.repeat) setTrackOn(!track.on);
   if (started && cam.mode === 'orbit') {
     if (/^arrow/.test(k) || k === '+' || k === '=' || k === '-' || k === '_' || k === 'r') cancelTrack();
     var step = e.shiftKey ? 0.22 : 0.1;
@@ -2607,7 +3175,7 @@ canvas.addEventListener('pointermove', function (e) {
   if (track.active && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 16) cancelTrack();
   if (longPress.breathing && longPress.id === e.pointerId) return; // 哈气时锁定视角，避免边哈气边转圈
   var ids = Object.keys(ptrs);
-  if (ids.length === 2 && cam.mode === 'orbit' && !draw.on) {
+  if (ids.length === 2 && (cam.mode === 'orbit' || cam.mode === 'tp') && !draw.on) {
     clearLongPress(true);
     var a = ptrs[ids[0]], b = ptrs[ids[1]];
     var d = Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)), ang = Math.atan2(b.y - a.y, b.x - a.x);
@@ -2616,9 +3184,12 @@ canvas.addEventListener('pointermove', function (e) {
       var dAng = ang - pinchSt.ang;
       while (dAng > Math.PI) dAng -= TAU; while (dAng < -Math.PI) dAng += TAU;
       cam.auto = false; cancelTrack(); // 双指缩放 = 用户接管镜头，停止自动追踪拉远
-      cam.tDist = clamp(cam.tDist * pinchSt.d / d, 12, 180);              // 双指开合：缩放
-      cam.tYaw -= dAng * 0.92 + (mx - pinchSt.mx) * dragScale().yaw * 0.55; // 双指扭转 / 平移：旋转
-      cam.tPitch = clamp(cam.tPitch + (my - pinchSt.my) * dragScale().pitch, -0.5, 1.35);
+      if (cam.mode === 'tp') { cam.tpDist = clamp(cam.tpDist * pinchSt.d / d, 3.5, 18); cam.tpYaw -= (mx - pinchSt.mx) * dragScale().yaw * 0.55; cam.tpPitch = clamp(cam.tpPitch + (my - pinchSt.my) * dragScale().pitch, 0.05, 1.2); }
+      else {
+        cam.tDist = clamp(cam.tDist * pinchSt.d / d, 12, 180);              // 双指开合：缩放
+        cam.tYaw -= dAng * 0.92 + (mx - pinchSt.mx) * dragScale().yaw * 0.55; // 双指扭转 / 平移：旋转
+        cam.tPitch = clamp(cam.tPitch + (my - pinchSt.my) * dragScale().pitch, -0.5, 1.35);
+      }
     }
     pinchSt = { d: d, ang: ang, mx: mx, my: my };
     dragVel.yaw = dragVel.pitch = 0;
@@ -2631,7 +3202,8 @@ canvas.addEventListener('pointermove', function (e) {
     cam.auto = false; cam.tYaw -= dx * sc.yaw; cam.tPitch = clamp(cam.tPitch + dy * sc.pitch, -0.5, 1.35);
     var vy = clamp(-dx * sc.yaw / dt, -3.2, 3.2), vp = clamp(dy * sc.pitch / dt, -2.2, 2.2);
     dragVel.yaw += (vy - dragVel.yaw) * 0.42; dragVel.pitch += (vp - dragVel.pitch) * 0.42;
-  } else { cam.fpYaw += dx * 0.0045; cam.fpPitch = clamp(cam.fpPitch - dy * 0.0045, -1.2, 1.2); }
+  } else if (cam.mode === 'tp') { cam.tpYaw += dx * 0.005; cam.tpPitch = clamp(cam.tpPitch + dy * 0.004, 0.05, 1.2); }
+  else { cam.fpYaw += dx * 0.0045; cam.fpPitch = clamp(cam.fpPitch - dy * 0.0045, -1.2, 1.2); }
 });
 ['pointerup', 'pointercancel'].forEach(function (ev) {
   canvas.addEventListener(ev, function (e) {
@@ -2651,6 +3223,7 @@ canvas.addEventListener('pointermove', function (e) {
   });
 });
 canvas.addEventListener('wheel', function (e) {
+  if (cam.mode === 'tp') { e.preventDefault(); cancelTrack(); cam.tpDist = clamp(cam.tpDist * Math.exp(clamp(e.deltaY, -240, 240) * 0.0016), 3.5, 18); return; }
   if (cam.mode !== 'orbit') return;
   cancelTrack();
   e.preventDefault(); cam.auto = false; orbitVel.active = false;
@@ -2913,7 +3486,7 @@ var HAND = (function () {
     // near = 当前掌大小 / 基准掌大小：>1 手靠近镜头 → 冰花靠前、显得更大；<1 手后退 → 冰花退远。
     // 基准取「这次开始用手势时手的位置」，所以不管你坐多远，前后各移动一点都有明显反馈（原来固定标定，常用距离下几乎总被夹在边界上）。
     var depthK = near ? clamp(Math.pow(1 / near, 1.35), 0.42, 2.4) : (span ? clamp(0.088 / span, 0.68, 1.38) : 1);
-    var base = (cam.mode === 'fp' ? 14 : clamp(cam.dist * 0.42, 22, 40)) * depthK, t = clamp(base / Math.max(0.35, v3dot(dir, C.fwd)), 6, 88);
+    var base = (isGround() ? 14 : clamp(cam.dist * 0.42, 22, 40)) * depthK, t = clamp(base / Math.max(0.35, v3dot(dir, C.fwd)), 6, 88);
     var pos = v3add(C.eye, v3mul(dir, t)); pos[1] = clamp(pos[1], 2.5, 70); return { pos: pos, t: t };
   }
   function spawnHandFlower(w, slot, now, trackIt) {
@@ -3323,7 +3896,7 @@ canvas.addEventListener('pointermove', function (e) {
 
 // ───────── 画霜笔（在“玻璃”上写字作画） · 冰琴（数字键 1-8） ─────────
 var draw = { on: false, last: null, noteAt: 0 }, SCALE8 = [0, 2, 4, 7, 9, 12, 14, 16];
-function drawDepth() { return clamp(cam.mode === 'fp' ? 14 : cam.dist * 0.55, 8, 90); }
+function drawDepth() { return clamp(isGround() ? 14 : cam.dist * 0.55, 8, 90); }
 function drawPoint(cx, cy) {
   pickRay(cx, cy); var fw = camera.getWorldDirection(new THREE.Vector3()), dn = ray.d.dot(fw), D = drawDepth(), t = D / Math.max(0.2, dn);
   return [ray.o.x + ray.d.x * t, ray.o.y + ray.d.y * t, ray.o.z + ray.d.z * t, D];
@@ -3348,7 +3921,7 @@ function icePlay(i) {
   if (AC && soundOn) { var t = AC.currentTime, f = 392 * Math.pow(2, deg / 12); note(f, t, 1.8, 'sine', .07); note(f * 2, t, 1.0, 'triangle', .02); }
   var p = drawPoint((i + 0.5) / 8 * window.innerWidth, window.innerHeight * (0.62 - 0.035 * i)); burst([p[0], p[1], p[2]], 12, p[3] * 0.05, p[3] * 0.012, 0.6);
 }
-document.addEventListener('keydown', function (e) { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; if (e.target && (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable)) return; if (/^[1-8]$/.test(e.key)) icePlay(+e.key - 1); if (e.key === 'b' || e.key === 'B') setDraw(!draw.on); });
+document.addEventListener('keydown', function (e) { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; if (e.target && (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable)) return; if (/^[1-8]$/.test(e.key) && !(isGround() && /^[1-4]$/.test(e.key))) icePlay(+e.key - 1); if (!isGround() && (e.key === 'b' || e.key === 'B')) setDraw(!draw.on); });
 
 // ───────── 画质档位 / 帧率 ─────────
 var PRESETS = { low: { dpr: 1.25, samples: 0, snow: 1800, pcf: 1, detail: 0, far: 0, bloom: .72 }, mid: { dpr: 1.75, samples: 2, snow: 3600, pcf: 1, detail: 1, far: 1, bloom: .9 }, high: { dpr: 2, samples: 4, snow: 5200, pcf: 2, detail: 1, far: 1, bloom: 1 } };
@@ -3522,14 +4095,14 @@ if (BOOTH) showKioskCaption(KIOSK_CAPTIONS[(kiosk.idx - 1) % KIOSK_CAPTIONS.leng
   }
   for (var i = 0; i < flowers.length; i++) { var f = flowers[i]; if (!f.dying && !f.demo && now - f.born > 26000) f.dying = now; }
 }
-window.addEventListener('keydown', function (e) { if (e.repeat) return; var tg = e.target; if (tg && (/INPUT|TEXTAREA|SELECT/.test(tg.tagName) || tg.isContentEditable)) return; if (e.key && e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) { var d = document, el = d.documentElement; try { if (d.fullscreenElement) d.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); } catch (x) {} } });
+window.addEventListener('keydown', function (e) { if (e.repeat) return; var tg = e.target; if (tg && (/INPUT|TEXTAREA|SELECT/.test(tg.tagName) || tg.isContentEditable)) return; if (e.key && e.key.toLowerCase() === 'f' && !isGround() && !e.ctrlKey && !e.metaKey) { var d = document, el = d.documentElement; try { if (d.fullscreenElement) d.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); } catch (x) {} } });
 
 // ───────── 主循环 ─────────
 var t0 = performance.now(), lastNow = t0, firstFrame = true, started0 = false;
 function frame(nowMs) {
   requestAnimationFrame(frame);
   var now = performance.now(), dt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now; var t = (now - t0) / 1000;
-  lerpMood(dt); camStep(dt, t); gustStep(dt); mistUpdate(dt, now); HAND.update(now); kioskStep(now); fpsTick(now);
+  lerpMood(dt); camStep(dt, t); gustStep(dt); mistUpdate(dt, now); HAND.update(now); kioskStep(now); fpsTick(now); if (window.fpGameStep) fpGameStep(dt, t);
   for (var i = flowers.length - 1; i >= 0; i--) { var f = flowers[i]; updateFlower(f, now, t); if (f.dying && f.fade <= 0) { freeFlower(f); flowers.splice(i, 1); } }
   packPts(now, dt); stepWindows(t);
   var P = camPose(cam); applyCamera(P, cam.emphasis * .035);
@@ -3949,7 +4522,7 @@ var LAB = (function () {
       a.href = L$('labCanvas').toDataURL('image/png'); a.download = 'frost-crystal-stage.png'; a.click();
     });
     document.addEventListener('keydown', function (e) {
-      if ((e.key === 'l' || e.key === 'L') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+      if (!isGround() && (e.key === 'l' || e.key === 'L') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
         L$('labPanel').classList.contains('show') ? close() : open();
       }
       if (e.key === 'Escape' && L$('labPanel').classList.contains('show')) close();
@@ -4095,7 +4668,8 @@ var ARCH = (function () {
     A$('archTour').addEventListener('click', toggleTour);
     A$('archMarkers').addEventListener('click', function () { setMarkers(!state.markersOn); });
     document.addEventListener('keydown', function (e) {
-      if ((e.key === 'a' || e.key === 'A') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+      if (!isGround() && (e.key === 'j' || e.key === 'J') && // 建筑介绍快捷键改为 J（建筑），避免与 WASD 行走冲突
+         !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
         A$('archPanel').classList.contains('show') ? close() : open();
       }
     });
@@ -4204,7 +4778,7 @@ var EXHIBIT = (function () {
     E$('exEnter').addEventListener('click', enter);
     E$('exExit').addEventListener('click', exit);
     document.addEventListener('keydown', function (e) {
-      if ((e.key === 'e' || e.key === 'E') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+      if (!isGround() && (e.key === 'e' || e.key === 'E') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
         E$('exhibitPanel').classList.contains('show') ? close() : open();
       }
       if (e.key === 'Escape' && state.on) exit();
@@ -4278,7 +4852,7 @@ $('btnFamInfo').addEventListener('click', function () { openAbout('aboutFam', th
 $('btnCloseAbout').addEventListener('click', closeAbout);
 document.addEventListener('keydown', function (e) {
   if (e.target && (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable)) return;
-  if ((e.key === 'i' || e.key === 'I') && !e.repeat && !e.ctrlKey && !e.metaKey) {
+  if (!isGround() && (e.key === 'i' || e.key === 'I') && !e.repeat && !e.ctrlKey && !e.metaKey) {
     if ($('about').classList.contains('show')) closeAbout(); else openAbout(null, null);
   }
   if (e.key === 'Escape') {
@@ -4456,7 +5030,7 @@ if (DEBUG_ON) { window.__kiosk = kiosk; window.__sy = { cam: cam, flowers: flowe
   $$('demoExit').addEventListener('click', stopDemo);
   document.addEventListener('keydown', function (e) {
     var tg = e.target; if (tg && (/INPUT|TEXTAREA|SELECT/.test(tg.tagName) || tg.isContentEditable)) return;
-    if ((e.key === 'p' || e.key === 'P') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { if (demo.on) stopDemo(); else if (started) runDemo(); }
+    if (!isGround() && (e.key === 'p' || e.key === 'P') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { if (demo.on) stopDemo(); else if (started) runDemo(); }
   });
   if (new URLSearchParams(location.search).get('demo') === '1') { (function w() { if (started) setTimeout(runDemo, 1200); else setTimeout(w, 400); })(); }
   window.__demo = { run: runDemo, stop: stopDemo };
