@@ -4976,7 +4976,7 @@ if (DEBUG_ON) { window.__kiosk = kiosk; window.__sy = { cam: cam, flowers: flowe
     if ($$('aboutThanks')) $$('aboutThanks').textContent = M.thanks ? '致谢：' + M.thanks + '。' : '';
   })();
 
-  /* ④ 评委演示路线：约 80 秒讲完一个完整故事（全景 → 哈气 → 冰花卡 → 实验室对照 → 建筑知识 → 收尾） */
+  /* ④ 评委演示路线：约 110–130 秒讲完一个完整故事（全景 → 哈气 → 冰花卡 → 实验室对照 → 建筑知识 → 广场游戏互动 → 收尾） */
   var demo = { on: false, token: 0, skip: false };
   function cap(t) { var el = $$('demoCaption'); if (!el) return; if (!t) { el.classList.remove('show'); return; } el.textContent = t; el.classList.add('show'); }
   function sleep(ms, tok, until) {
@@ -4992,6 +4992,7 @@ if (DEBUG_ON) { window.__kiosk = kiosk; window.__sy = { cam: cam, flowers: flowe
   function closeAll() { var s = (panelStack || []).slice(); s.forEach(function (n) { var b = CLOSE_BTN[n] && $$(CLOSE_BTN[n]); if (b) b.click(); else closePanel(n); }); }
   function cleanup() {
     demo.on = false; document.body.classList.remove('demo-on'); $$('demoBar').classList.remove('show'); cap('');
+    try { var dp = $$('fpDress'); if (dp) dp.classList.remove('show'); cam.moving = 0; if (isGround()) setView('orbit'); } catch (e) {}
     try { if (breath.on) breathEnd(); } catch (e) {}
     try { closeAll(); } catch (e) {}
     var at = $$('archTour'); if (at && /停止/.test(at.textContent)) at.click();
@@ -4999,7 +5000,7 @@ if (DEBUG_ON) { window.__kiosk = kiosk; window.__sy = { cam: cam, flowers: flowe
   function stopDemo() { demo.token++; cleanup(); }
   async function runDemo() {
     if (demo.on) return;
-    var tok = ++demo.token, N = 7;
+    var tok = ++demo.token, N = 8;
     demo.on = true; closeAll(); if (!started) startExperience();
     document.body.classList.add('demo-on'); $$('demoBar').classList.add('show'); kioskPoke();
     function step(i, name) { demo.skip = false; $$('demoStep').textContent = '评委演示路线 · ' + i + '/' + N + ' · ' + name; }
@@ -5022,7 +5023,64 @@ if (DEBUG_ON) { window.__kiosk = kiosk; window.__sy = { cam: cam, flowers: flowe
       var at = $$('archTour'); if (at && !/停止/.test(at.textContent)) at.click();
       await sleep(13000, tok); if (!ok()) return;
       at = $$('archTour'); if (at && /停止/.test(at.textContent)) at.click(); $$('archClose').click(); await sleep(500, tok); if (!ok()) return;
-      step(7, '收尾'); goTour('orbit'); setMood('aurora'); cap('《霜语》——对着冬夜，哈一口气。'); await sleep(5200, tok);
+      step(7, '广场游戏互动');
+      // 程序化调用游戏函数：第三人称行走 → 铲雪 → 堆雪人 → 装扮 → 喂猫摸头抱猫
+      var G = window.__fpGame;
+      if (G && G.state) {
+        var st = G.state;
+        var spots = [[-56, 30], [-56, -30], [44, 30], [44, -30], [-70, 18], [58, 12]];
+        var base = spots[0], bd = -1;
+        spots.forEach(function (sp) { var d = 1e9; st.snowmen.forEach(function (sm) { d = Math.min(d, Math.hypot(sm.x - sp[0], sm.z - sp[1])); }); if (d > bd) { bd = d; base = sp; } });
+        var bx = base[0], bz = base[1], dirz = bz > 0 ? -1 : 1;
+        // 舞台布置：两堆雪、一只理工喵就位（猫本来就在广场游走，演示时唤到身边）
+        var piles = st.piles.filter(function (q) { return q.hp > 0; }).slice(0, 2);
+        piles.forEach(function (q, i) { q.x = bx + 6 + i * 2.2; q.z = bz + dirz * 1.5; q.hp = 3; q.g.visible = true; q.g.scale.set(1, 1, 1); q.g.position.set(q.x, 0, q.z); });
+        if (st.food < 3) st.food = 3;
+        cam.fpPos = [bx, 1.7, bz]; cam.tpDist = 8; cam.tpPitch = 0.32;
+        function face(dx, dz) { cam.fpYaw = Math.atan2(dx, -dz); cam.tpYaw = cam.fpYaw; cam.playerYaw = Math.atan2(dx, dz); }
+        face(1, dirz * 0.25); setView('tp');
+        cap('走进广场：第三人称视角，人物走进雪地。');
+        var walkTo = function (tx, tz, ms) {
+          return new Promise(function (res) {
+            var sx = cam.fpPos[0], sz = cam.fpPos[2], t0 = Date.now();
+            face(tx - sx, tz - sz); cam.moving = 1;
+            (function w() {
+              if (demo.token !== tok || demo.skip) { cam.moving = 0; return res(); }
+              var k = Math.min(1, (Date.now() - t0) / ms);
+              cam.fpPos[0] = sx + (tx - sx) * k; cam.fpPos[2] = sz + (tz - sz) * k;
+              cam.walkPhase += 0.22;
+              if (k >= 1) { cam.moving = 0; return res(); }
+              setTimeout(w, 50);
+            })();
+          });
+        };
+        await walkTo(bx + 4.2, bz + dirz * 1.2, 3000); if (!ok()) return;
+        demo.skip = false; cap('铲雪攒雪量：堆雪人每阶段需要 3 点雪量。');
+        for (var si = 0; si < 5; si++) { demo.skip = false; G.shovel(); await sleep(850, tok); if (!ok()) return; }
+        demo.skip = false; face(0.4, dirz); cap('堆雪人：下球、上球、胡萝卜鼻子与红围巾，三阶段成形。');
+        for (var ni = 0; ni < 3; ni++) { demo.skip = false; G.snowman(); await sleep(1300, tok); if (!ok()) return; }
+        demo.skip = false; cap('装扮雪人：换帽子、换围巾、戴墨镜。');
+        if (G.dress()) {
+          await sleep(700, tok); if (!ok()) return;
+          var kinds = ['hat', 'scarf', 'glasses'];
+          for (var di = 0; di < kinds.length; di++) { demo.skip = false; G.dressCycle(kinds[di]); await sleep(950, tok); if (!ok()) return; }
+          G.dressCycle('done'); await sleep(600, tok); if (!ok()) return;
+        }
+        var cat = st.cats.filter(function (c) { return !c.held; })[0] || st.cats[0];
+        if (cat) {
+          cat.x = cam.fpPos[0] + 1.8; cat.z = cam.fpPos[2] + dirz * 1.6; cat.tx = cat.x; cat.tz = cat.z;
+          cat.state = 'sit'; cat.stateUntil = performance.now() + 20000; cat.pounce = null; cat.chaseTarget = null;
+          face(cat.x - cam.fpPos[0], cat.z - cam.fpPos[2]);
+          demo.skip = false; cap('理工喵：喂食、摸头，好感一点点养成。');
+          G.feed(); await sleep(1600, tok); if (!ok()) return;
+          demo.skip = false; G.pet(); await sleep(1600, tok); if (!ok()) return;
+          if (cat.affection < 3) { demo.skip = false; G.feed(); await sleep(1500, tok); if (!ok()) return; }
+          demo.skip = false; cap('熟悉之后，可以把理工喵抱起来。');
+          if (G.hold()) { await sleep(3000, tok); if (!ok()) return; G.hold(); await sleep(700, tok); if (!ok()) return; }
+        }
+        setView('orbit');
+      }
+      step(8, '收尾'); goTour('orbit'); setMood('aurora'); cap('《霜语》——对着冬夜，哈一口气。'); await sleep(5200, tok);
     } finally { if (demo.token === tok) cleanup(); }
   }
   $$('btnDemo').addEventListener('click', function () { closePanels(); runDemo(); this.blur(); });
