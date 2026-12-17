@@ -6023,35 +6023,7 @@ function bloomChime(habit, pos) {
 // P1-6 西侧钟楼圣索菲亚钟声（3D 定位 (-23, 29, 0)，6-10s 模态衰减，触发穹顶金十字体积光脉动）
 var _lastBellAt = 0;
 function playCathedralBell(reason) {
-  bellLightPulse = 1.0; // 音画联动：即便静音也让金十字光束温和脉动一下
-  if (typeof window.__soundCaption === 'function') window.__soundCaption('🔔 圣索菲亚钟楼敲响钟声' + (reason ? ' · ' + reason : ''));
-  if (!AC || !soundOn) return;
-  var nowMs = performance.now(); if (nowMs - _lastBellAt < 2500) return; _lastBellAt = nowMs;
-  audioOut();
-  try {
-    var t = AC.currentTime, sp = makeSpatialChain([-23, 29, 0], busSfx || master, 24, 260);
-    var gAll = AC.createGain(); gAll.gain.value = 0.11; var lpB = AC.createBiquadFilter(); lpB.type = 'lowpass'; lpB.frequency.value = 1400; lpB.Q.value = 0.4; gAll.connect(lpB); lpB.connect(sp.input);
-    if (revPlazaConv) gAll.connect(revPlazaConv);
-    var f0 = 146.83; // D3 浑厚东正教主钟
-    var ratios = [0.5, 1.0, 1.189, 1.5, 2.0, 2.51, 3.01, 4.18], amps = [0.50, 0.72, 0.26, 0.20, 0.13, 0.06, 0.035, 0.015], decs = [9.2, 7.8, 6.4, 5.2, 4.3, 3.1, 2.4, 1.7];
-    var oscs = [];
-    var rel = registerVoice(function () { oscs.forEach(function (o) { try { o.stop(); o.disconnect(); } catch (e) {} }); try { gAll.disconnect(); sp.cleanup(); } catch (e) {} });
-    for (var i = 0; i < ratios.length; i++) {
-      for (var d2 = 0; d2 < (i < 3 ? 2 : 1); d2++) {
-        var o = AC.createOscillator(), g = AC.createGain();
-        o.type = 'sine'; o.frequency.value = f0 * ratios[i] * (d2 ? 1.0024 : 1.0);
-        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(amps[i] * (d2 ? 0.42 : 0.7), t + 0.045);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + decs[i]);
-        o.connect(g); g.connect(gAll); o.start(t); o.stop(t + decs[i] + 0.08); oscs.push(o);
-      }
-    }
-    // 钟锤撞击金属瞬态
-    var imp = AC.createBufferSource(); imp.buffer = SFX_POOL.white;
-    var bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 1.1;
-    var ig = AC.createGain(); ig.gain.setValueAtTime(0.10, t); ig.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-    imp.connect(bp); bp.connect(ig); ig.connect(gAll); imp.start(t); imp.stop(t + 0.08);
-    setTimeout(function () { rel(); try { gAll.disconnect(); imp.disconnect(); bp.disconnect(); ig.disconnect(); sp.cleanup(); } catch (e) {} }, 9600);
-  } catch (e) {}
+  bellLightPulse = 1.0; // 钟声已删除，仅保留金十字光束温和脉动
 }
 // P1-7 预生成缓存池踏雪与多材质脚步声（零每帧 buffer 分配）
 function snowCrunch(pos, heavy, matKind) {
