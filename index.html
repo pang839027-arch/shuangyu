@@ -2314,44 +2314,87 @@ GLSL.icicleFS = [
 
 GLSL.pigeonVS = [
 'attribute float aWing; attribute vec3 aCol; attribute vec4 aInst;',
-'varying vec3 vP; varying vec3 vN; varying vec3 vCol;',
+'varying vec3 vP; varying vec3 vN; varying vec3 vCol; varying float vNeck; varying float vTint;',
 'uniform float uT;',
 'void main(){',
 ' vec3 p=position; vec3 n=normal;',
 ' float phase=aInst.x, amp=aInst.y, tint=aInst.z, peck=aInst.w;',
-' if(abs(aWing)>0.01){',
-'  float sgn=sign(aWing), tuck=1.0-smoothstep(0.02,0.28,amp);',
-'  float flap=sin(uT*16.5+phase)*amp*0.95+amp*0.12;',
-'  float ang=mix(flap,-1.18,tuck);',
-'  float ca=cos(ang*sgn), sa=sin(ang*sgn);',
-'  vec2 oy=p.xy-vec2(sgn*0.08,0.16);',
-'  oy.x*=mix(1.0,0.44,tuck);',
-'  p.x=sgn*0.08+oy.x*ca-oy.y*sa; p.y=0.16+oy.x*sa+oy.y*ca; p.z-=tuck*abs(oy.x)*0.85;',
-'  n=normalize(vec3(n.x*ca-n.y*sa, n.x*sa+n.y*ca, n.z));',
-' } else if(peck>0.01){',
-'  float pa=peck*0.52; float cp=cos(pa), sp=sin(pa);',
-'  vec2 yz=p.yz-vec2(0.14,0.0);',
-'  p.y=0.14+yz.x*cp-yz.y*sp; p.z=yz.x*sp+yz.y*cp;',
+' float part=floor(abs(aWing)+0.5), sgn=aWing<0.0?-1.0:1.0;',
+' float tuck=1.0-smoothstep(0.03,0.32,amp);',
+' vNeck=(part>3.5 && part<4.5)?1.0:0.0; vTint=tint;',
+' if(part>0.5 && part<2.5){',
+'  // 翅膀：地面紧贴身侧收拢成圆润轮廓；飞行时双节扑翅 + 间歇滑翔 V 形上反角',
+'  float glide=smoothstep(0.55,0.92,sin(uT*0.72+phase*2.1))*smoothstep(0.4,0.9,amp);',
+'  float beat=sin(uT*15.5+phase-(part>1.5?0.62:0.0))*amp*(1.0-glide*0.78);',
+'  float flyAng=beat*(part>1.5?0.98:0.78)+amp*(0.14+glide*0.24);',
+'  if(tuck>0.01){',
+'   // 地面收翅：自然弧形贴合鸽身两侧与尾基',
+'   vec3 folded=p;',
+'   folded.x=sgn*(0.068+max(0.0,abs(p.x)-0.08)*0.11);',
+'   folded.y=0.145+(p.y-0.19)*0.32-(part>1.5?0.025:0.0);',
+'   folded.z=p.z-(part>1.5?0.15:0.065);',
+'   p=mix(p,folded,tuck);',
+'   n=normalize(mix(n,vec3(sgn*0.88,0.38,-0.25),tuck));',
+'  }',
+'  float activeFly=1.0-tuck;',
+'  if(activeFly>0.01){',
+'   float ca=cos(flyAng*sgn), sa=sin(flyAng*sgn);',
+'   vec2 piv=vec2(sgn*0.075,0.205);',
+'   vec2 oy=p.xy-piv;',
+'   vec2 rotP=vec2(oy.x*ca-oy.y*sa, oy.x*sa+oy.y*ca);',
+'   p.x=mix(p.x,piv.x+rotP.x,activeFly); p.y=mix(p.y,piv.y+rotP.y,activeFly);',
+'   vec3 rn=normalize(vec3(n.x*ca-n.y*sa, n.x*sa+n.y*ca, n.z));',
+'   n=normalize(mix(n,rn,activeFly));',
+'  }',
+' } else if(part>2.5 && part<3.5){',
+'  // 粉红双爪：地面行走交替迈步，起飞时收拢藏于腹下',
+'  float flyTuck=1.0-tuck;',
+'  if(flyTuck>0.01){',
+'   p.z-=flyTuck*0.14; p.y+=flyTuck*0.085;',
+'  } else if(peck<-0.01){',
+'   float stride=sin(uT*11.0+phase+(sgn>0.0?0.0:3.14159))*(-peck)*0.038;',
+'   p.z+=stride; p.y+=max(0.0,stride)*0.65;',
+'  }',
+' } else {',
+'  // 鸽子行走标志性点头 + 低头啄食动画',
+'  if(peck<-0.01 && part>3.5){',
+'   float bob=sin(uT*11.0+phase)*(-peck)*0.032;',
+'   p.z+=bob;',
+'  } else if(peck>0.01){',
+'   float pa=peck*(part>3.5?0.62:0.32); float cp=cos(pa), sp=sin(pa);',
+'   vec2 yz=p.yz-vec2(0.15,0.03);',
+'   p.y=0.15+yz.x*cp-yz.y*sp; p.z=0.03+yz.x*sp+yz.y*cp;',
+'   n=normalize(vec3(n.x, n.y*cp-n.z*sp, n.y*sp+n.z*cp));',
+'  }',
 ' }',
-' vec3 pal=tint<0.32?vec3(0.94,0.96,0.98):tint<0.68?vec3(0.68,0.73,0.79):vec3(0.50,0.56,0.64);',
-' vCol=aCol*pal;',
+' // 哈尔滨索菲亚广场鸽三羽色：白和平鸽(45%) / 经典灰蓝岩鸽(35%) / 奶灰花鸽(20%)',
+' vec3 pal=tint<0.45?vec3(0.98,0.98,0.99):tint<0.80?vec3(0.68,0.74,0.82):vec3(0.88,0.84,0.79);',
+' float isBodyCol=step(0.75,aCol.r+aCol.g+aCol.b);',
+' vCol=mix(aCol, aCol*pal, isBodyCol*(part>2.5&&part<3.5?0.0:1.0));',
+' if(tint<0.45 && part>0.5 && part<2.5) vCol=mix(vCol,vec3(0.94,0.96,0.99),0.72);',
+' if(tint<0.45 && part<0.5 && p.z<-0.20) vCol=mix(vCol,vec3(0.90,0.93,0.97),0.72);',
 ' vec4 wp=modelMatrix*instanceMatrix*vec4(p,1.0); vP=wp.xyz;',
 ' vN=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*n);',
 ' gl_Position=projectionMatrix*viewMatrix*wp; }'
 ].join('\n');
 GLSL.pigeonFS = [
-'varying vec3 vP; varying vec3 vN; varying vec3 vCol;',
+'varying vec3 vP; varying vec3 vN; varying vec3 vCol; varying float vNeck; varying float vTint;',
 'uniform vec3 uCam,uFogC,uHZ,uAmb,uMoonDir,uMoonC,uLC,uAurDyn; uniform vec3 uLamp8[8]; uniform float uFogD,uLI,uArchK,uClipY,uLinear;',
 'vec3 toLin(vec3 c){ return uLinear>0.5?pow(max(c,vec3(0.0)),vec3(2.2)):c; }',
 'void main(){',
 ' if(vP.y<uClipY) discard;',
-' vec3 n=normalize(vN); vec3 V=normalize(uCam-vP);',
+' vec3 n=normalize(vN); vec3 V=normalize(uCam-vP); float nv=max(dot(n,V),0.0);',
 ' vec3 base=toLin(vCol);',
-' float wrapM=clamp((dot(n,uMoonDir)+0.35)/1.35,0.0,1.0);',
-' vec3 lit=toLin(uAmb)*(0.75+0.45*n.y)+toLin(uMoonC)*wrapM*1.35+uAurDyn*0.25*max(n.y,0.0);',
-' for(int j=0;j<8;j++){ vec3 d=uLamp8[j]-vP; float r2=dot(d,d); if(r2<650.0){ lit+=mix(toLin(vec3(1.0,0.76,0.46)),toLin(uLC),0.4)*uLI/(1.0+r2*0.025)*clamp(dot(n,normalize(d))+0.35,0.0,1.0)*1.3; } }',
-' lit+=toLin(vec3(1.0,0.76,0.44))*uArchK*exp(-length(vP.xz-vec2(-4.0,0.0))*0.03)*0.32;',
-' vec3 c=base*lit+toLin(vec3(0.65,0.88,1.0))*pow(1.0-max(dot(n,V),0.0),3.0)*0.22;',
+' // 灰蓝岩鸽颈部标志性翡翠绿/紫罗兰金属虹彩光泽',
+' if(vNeck>0.5 && vTint>=0.45 && vTint<0.80){',
+'  vec3 irid=toLin(mix(vec3(0.18,0.68,0.54),vec3(0.56,0.34,0.72),smoothstep(0.15,0.85,nv)));',
+'  base=mix(base,irid,0.55);',
+' }',
+' float wrapM=clamp((dot(n,uMoonDir)+0.42)/1.42,0.0,1.0);',
+' vec3 lit=toLin(uAmb)*(0.82+0.42*n.y)+toLin(uMoonC)*wrapM*1.32+uAurDyn*0.26*max(n.y,0.0);',
+' for(int j=0;j<8;j++){ vec3 d=uLamp8[j]-vP; float r2=dot(d,d); if(r2<650.0){ lit+=mix(toLin(vec3(1.0,0.76,0.46)),toLin(uLC),0.4)*uLI/(1.0+r2*0.025)*clamp((dot(n,normalize(d))+0.4)/1.4,0.0,1.0)*1.35; } }',
+' lit+=toLin(vec3(1.0,0.76,0.44))*uArchK*exp(-length(vP.xz-vec2(-4.0,0.0))*0.03)*0.34;',
+' vec3 c=base*lit+toLin(vec3(0.70,0.90,1.0))*pow(1.0-nv,2.8)*0.24;',
 ' float dist=length(vP-uCam); float f=1.0-exp(-uFogD*uFogD*dist*dist); vec3 rdv=(vP-uCam)/max(dist,1e-3);',
 ' vec3 fc=mix(toLin(uFogC),toLin(uHZ),smoothstep(-0.34,-0.015,rdv.y)*smoothstep(0.2,0.8,f)*0.94);',
 ' gl_FragColor=vec4(mix(c,fc,f),1.0); }'
@@ -3328,41 +3371,85 @@ var __treeTrunks = [];
   MOD_STATS.cathDetailTris = (cd.v.length / 30) | 0;
   cathedralDetailMesh = mkSolidMesh(cd.v, true);
 
-  // ── P1-5 圣索菲亚广场鸽群（每只 48 三角，InstancedMesh + 顶点着色器扑翅 + Boids 绕穹顶盘旋） ──
+  // ── P1-5 圣索菲亚广场鸽群（光滑曲面饱满鸽体 + 双节弧形羽翼 + 粉红小爪 + 虹彩颈圈，单 draw call InstancedMesh） ──
   var P_MAX = 120;
   var pPos = [], pNorm = [], pWing = [], pCol = [];
-  function pTri(a, b, c, wing, col) {
-    var e1 = v3sub(b, a), e2 = v3sub(c, a), n = v3norm(v3cross(e1, e2));
+  function pTriN(a, b, c, na, nb, nc, wing, col) {
     pPos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
-    pNorm.push(n[0], n[1], n[2], n[0], n[1], n[2], n[0], n[1], n[2]);
+    pNorm.push(na[0], na[1], na[2], nb[0], nb[1], nb[2], nc[0], nc[1], nc[2]);
     pWing.push(wing, wing, wing);
     pCol.push(col[0], col[1], col[2], col[0], col[1], col[2], col[0], col[1], col[2]);
   }
-  var cBody = [0.95, 0.96, 0.98], cWing = [0.78, 0.82, 0.88], cTip = [0.35, 0.39, 0.46], cBeak = [0.92, 0.72, 0.38];
-  // 机身（菱形纺锤，16 三角）
-  var nose = [0, 0.20, 0.24], tail = [0, 0.12, -0.26], topB = [0, 0.25, 0.02], botB = [0, 0.05, 0.02], lB = [-0.11, 0.15, 0.02], rB = [0.11, 0.15, 0.02];
-  pTri(nose, topB, rB, 0, cBody); pTri(nose, lB, topB, 0, cBody); pTri(nose, rB, botB, 0, cBody); pTri(nose, botB, lB, 0, cBody);
-  pTri(tail, rB, topB, 0, cBody); pTri(tail, topB, lB, 0, cBody); pTri(tail, botB, rB, 0, cBody); pTri(tail, lB, botB, 0, cBody);
-  // 头部与喙（12 三角）
-  var hTop = [0, 0.33, 0.18], hF = [0, 0.27, 0.28], hL = [-0.06, 0.26, 0.20], hR = [0.06, 0.26, 0.20], hBk = [0, 0.26, 0.12], beak = [0, 0.25, 0.35];
-  pTri(hTop, hR, hF, 0, cBody); pTri(hTop, hF, hL, 0, cBody); pTri(hTop, hBk, hR, 0, cBody); pTri(hTop, hL, hBk, 0, cBody);
-  pTri(hF, hR, nose, 0, cBody); pTri(hF, nose, hL, 0, cBody);
-  pTri(beak, hR, hF, 0, cBeak); pTri(beak, hF, hL, 0, cBeak); pTri(beak, nose, hR, 0, cBeak); pTri(beak, hL, nose, 0, cBeak);
-  // 尾羽（4 三角，双面可见）
-  var tL = [-0.09, 0.10, -0.38], tR = [0.09, 0.10, -0.38];
-  pTri(tail, tR, tL, 0, cTip); pTri(tail, tL, tR, 0, cTip);
-  // 左右双翼（各 6 三角 = 12 三角，aWing = ±1 触发顶点着色器扇动）
-  [-1, 1].forEach(function (sg) {
-    var shF = [sg * 0.08, 0.18, 0.10], shB = [sg * 0.08, 0.16, -0.10];
-    var midF = [sg * 0.28, 0.21, 0.08], midB = [sg * 0.26, 0.18, -0.12], tip = [sg * 0.46, 0.19, -0.06];
-    if (sg > 0) {
-      pTri(shF, shB, midB, sg, cWing); pTri(shF, midB, midF, sg, cWing); pTri(midF, midB, tip, sg, cTip);
-      pTri(shF, midB, shB, sg, cWing); pTri(shF, midF, midB, sg, cWing); pTri(midF, tip, midB, sg, cTip);
-    } else {
-      pTri(shF, midB, shB, sg, cWing); pTri(shF, midF, midB, sg, cWing); pTri(midF, tip, midB, sg, cTip);
-      pTri(shF, shB, midB, sg, cWing); pTri(shF, midB, midF, sg, cWing); pTri(midF, midB, tip, sg, cTip);
+  function pTri(a, b, c, wing, col) {
+    var e1 = v3sub(b, a), e2 = v3sub(c, a), n = v3norm(v3cross(e1, e2));
+    pTriN(a, b, c, n, n, n, wing, col);
+  }
+  function pAddGeo(geo, tx, ty, tz, sx, sy, sz, rx, ry, rz, wing, col) {
+    var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(rx || 0, ry || 0, rz || 0);
+    q.setFromEuler(e); m4.compose(new V3(tx, ty, tz), q, new V3(sx, sy, sz));
+    var n3 = new THREE.Matrix3().getNormalMatrix(m4), pa = geo.attributes.position, na = geo.attributes.normal, idx = geo.index;
+    var va = new V3(), vb = new V3(), vc = new V3(), nva = new V3(), nvb = new V3(), nvc = new V3();
+    var cnt = idx ? idx.count : pa.count;
+    for (var i = 0; i < cnt; i += 3) {
+      var i0 = idx ? idx.getX(i) : i, i1 = idx ? idx.getX(i + 1) : i + 1, i2 = idx ? idx.getX(i + 2) : i + 2;
+      va.fromBufferAttribute(pa, i0).applyMatrix4(m4); vb.fromBufferAttribute(pa, i1).applyMatrix4(m4); vc.fromBufferAttribute(pa, i2).applyMatrix4(m4);
+      nva.fromBufferAttribute(na, i0).applyMatrix3(n3).normalize(); nvb.fromBufferAttribute(na, i1).applyMatrix3(n3).normalize(); nvc.fromBufferAttribute(na, i2).applyMatrix3(n3).normalize();
+      pTriN([va.x, va.y, va.z], [vb.x, vb.y, vb.z], [vc.x, vc.y, vc.z], [nva.x, nva.y, nva.z], [nvb.x, nvb.y, nvb.z], [nvc.x, nvc.y, nvc.z], wing, col);
     }
+  }
+  var cBody = [0.95, 0.96, 0.98], cBreast = [0.98, 0.96, 0.94], cNeck = [0.76, 0.84, 0.86], cWing = [0.80, 0.84, 0.90], cBar = [0.34, 0.38, 0.46], cTip = [0.28, 0.32, 0.40], cBeak = [0.88, 0.68, 0.36], cEye = [0.06, 0.07, 0.09], cFoot = [0.86, 0.44, 0.44];
+  // 1) 光滑曲面饱满鸽身（沿脊柱放样，平滑法线：尾基→圆腹→挺拔胸脯→柔美脖颈）
+  var spine = [
+    { y: 0.145, z: -0.23, rx: 0.032, ry: 0.028, part: 0, col: cBar },
+    { y: 0.165, z: -0.14, rx: 0.078, ry: 0.068, part: 0, col: cBody },
+    { y: 0.180, z: -0.02, rx: 0.106, ry: 0.095, part: 0, col: cBody },
+    { y: 0.195, z:  0.10, rx: 0.098, ry: 0.092, part: 0, col: cBreast },
+    { y: 0.235, z:  0.17, rx: 0.066, ry: 0.064, part: 4, col: cNeck },
+    { y: 0.285, z:  0.19, rx: 0.050, ry: 0.050, part: 4, col: cNeck }
+  ];
+  var segR = 8;
+  for (var ri = 0; ri < spine.length - 1; ri++) {
+    var rA = spine[ri], rB = spine[ri + 1];
+    for (var si2 = 0; si2 < segR; si2++) {
+      var a0 = si2 / segR * TAU, a1 = (si2 + 1) / segR * TAU;
+      var c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      var p00 = [c0 * rA.rx, rA.y + s0 * rA.ry, rA.z], p01 = [c1 * rA.rx, rA.y + s1 * rA.ry, rA.z];
+      var p10 = [c0 * rB.rx, rB.y + s0 * rB.ry, rB.z], p11 = [c1 * rB.rx, rB.y + s1 * rB.ry, rB.z];
+      var n00 = v3norm([c0, s0, -0.2]), n01 = v3norm([c1, s1, -0.2]), n10 = v3norm([c0, s0, 0.2]), n11 = v3norm([c1, s1, 0.2]);
+      pTriN(p00, p01, p11, n00, n01, n11, rB.part, rB.col);
+      pTriN(p00, p11, p10, n00, n11, n10, rB.part, rB.col);
+    }
+  }
+  // 2) 圆润鸽头、亮黑眼珠、精雕小喙（均随 part=5 同步点头/啄食）
+  var pgSph = new THREE.SphereGeometry(1, 10, 8), pgCone = new THREE.ConeGeometry(1, 1, 7), pgCyl = new THREE.CylinderGeometry(0.7, 1, 1, 6);
+  pAddGeo(pgSph, 0, 0.322, 0.205, 0.056, 0.054, 0.062, 0, 0, 0, 5, cBody);
+  pAddGeo(pgCone, 0, 0.312, 0.295, 0.017, 0.072, 0.015, Math.PI * 0.54, 0, 0, 5, cBeak);
+  pAddGeo(pgSph, 0, 0.324, 0.262, 0.017, 0.013, 0.014, 0, 0, 0, 5, cBreast); // 鼻蜡膜
+  pAddGeo(pgSph, -0.044, 0.332, 0.236, 0.013, 0.013, 0.012, 0, 0, 0, 5, cEye);
+  pAddGeo(pgSph,  0.044, 0.332, 0.236, 0.013, 0.013, 0.012, 0, 0, 0, 5, cEye);
+  // 3) 扇形尾羽（微微下斜，带暗色尾羽端带）
+  var tbL = [-0.042, 0.145, -0.21], tbM = [0, 0.152, -0.21], tbR = [0.042, 0.145, -0.21];
+  var ttL = [-0.095, 0.095, -0.39], ttM = [0, 0.105, -0.41], ttR = [0.095, 0.095, -0.39];
+  pTri(tbL, tbM, ttM, 0, cWing); pTri(tbL, ttM, ttL, 0, cTip);
+  pTri(tbM, tbR, ttR, 0, cWing); pTri(tbM, ttR, ttM, 0, cTip);
+  // 4) 粉红双腿与脚爪（part = ±3：地面迈步、空中收腹）
+  [-1, 1].forEach(function (sg) {
+    pAddGeo(pgCyl, sg * 0.036, 0.058, 0.010, 0.011, 0.105, 0.011, 0.14, 0, 0, sg * 3, cFoot);
+    pAddGeo(pgCone, sg * 0.038, 0.009, 0.036, 0.012, 0.048, 0.008, Math.PI / 2, 0, 0, sg * 3, cFoot);
+    pAddGeo(pgCone, sg * 0.052, 0.009, 0.028, 0.009, 0.036, 0.007, Math.PI / 2, 0, -sg * 0.45, sg * 3, cFoot);
   });
+  // 5) 双节弧形羽翼（内翼覆羽 part=±1 带暗色翅斑 + 外翼飞羽 part=±2，弧形拱面自然扇动与收拢）
+  [-1, 1].forEach(function (sg) {
+    var shF = [sg * 0.075, 0.212,  0.105], shM = [sg * 0.082, 0.218,  0.00], shB = [sg * 0.070, 0.195, -0.105];
+    var wrF = [sg * 0.255, 0.242,  0.085], wrM = [sg * 0.265, 0.235, -0.025], wrB = [sg * 0.245, 0.205, -0.135];
+    var tipF = [sg * 0.465, 0.228, -0.025], tipB = [sg * 0.425, 0.202, -0.135];
+    // 内翼拱形覆羽
+    pTri(shF, shM, wrM, sg * 1, cWing); pTri(shF, wrM, wrF, sg * 1, cWing);
+    pTri(shM, shB, wrB, sg * 1, cBar);  pTri(shM, wrB, wrM, sg * 1, cBar);
+    // 外翼飞羽与羽尖
+    pTri(wrF, wrM, tipF, sg * 2, cWing); pTri(wrM, wrB, tipB, sg * 2, cTip); pTri(wrM, tipB, tipF, sg * 2, cTip);
+  });
+  pgSph.dispose(); pgCone.dispose(); pgCyl.dispose();
   var pgGeo = new THREE.BufferGeometry();
   pgGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pPos), 3));
   pgGeo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(pNorm), 3));
@@ -3384,13 +3471,13 @@ var __treeTrunks = [];
     var fc = flockCenters[bi % flockCenters.length];
     var bx = fc[0] + (pgRng() - 0.5) * 14, bz = fc[1] + (pgRng() - 0.5) * 12;
     birds.push({
-      x: bx, y: 0, z: bz, vx: 0, vy: 0, vz: 0, yaw: pgRng() * TAU, pitch: 0,
+      x: bx, y: 0, z: bz, vx: 0, vy: 0, vz: 0, yaw: pgRng() * TAU, pitch: 0, roll: 0,
       homeX: bx, homeZ: bz, tx: bx, tz: bz, state: 'ground', flightUntil: 0,
       walkAt: pgRng() * 4, peck: 0, phase: pgRng() * TAU, tint: pgRng(), orbitDir: bi % 2 ? 1 : -1, orbitH: 26 + pgRng() * 26
     });
     pgInstArr[bi * 4] = birds[bi].phase; pgInstArr[bi * 4 + 1] = 0; pgInstArr[bi * 4 + 2] = birds[bi].tint; pgInstArr[bi * 4 + 3] = 0;
   }
-  var _pgM4 = new THREE.Matrix4(), _pgP = new V3(), _pgQ = new THREE.Quaternion(), _pgE = new THREE.Euler(0, 0, 0, 'YXZ'), _pgS = new V3(1.15, 1.15, 1.15);
+  var _pgM4 = new THREE.Matrix4(), _pgP = new V3(), _pgQ = new THREE.Quaternion(), _pgE = new THREE.Euler(0, 0, 0, 'YXZ'), _pgS = new V3(1.12, 1.12, 1.12);
   var _lastFlapSfx = 0;
   function startlePigeons(ox, oz, rad, forceAll) {
     var now = performance.now(), n = pigeonMesh.count, startled = 0, r2 = (rad || 8) * (rad || 8);
@@ -3432,16 +3519,16 @@ var __treeTrunks = [];
     for (var i = 0; i < n; i++) {
       var b = birds[i], amp = 0;
       if (b.state === 'ground') {
-        b.y = 0; b.pitch = 0;
+        b.y = 0; b.pitch = 0; b.roll *= Math.exp(-dt * 8);
         var dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz);
         if (d > 0.25) {
           var step = Math.min(d, 0.95 * dt * reduceK), wy = Math.atan2(dx, dz), df = wy - b.yaw;
           while (df > Math.PI) df -= TAU; while (df < -Math.PI) df += TAU;
           b.yaw += df * Math.min(1, dt * 6);
           b.x += Math.sin(b.yaw) * step; b.z += Math.cos(b.yaw) * step;
-          b.peck = Math.abs(Math.sin(t * 7 + b.phase)) * 0.25;
+          b.peck = -0.85; // 负值驱动行走迈步 + 鸽子经典点头步态
         } else {
-          b.peck = Math.max(0, Math.sin(t * 5.2 + b.phase * 3)) > 0.72 ? (0.5 + 0.5 * Math.sin(t * 14 + b.phase)) : 0;
+          b.peck = Math.max(0, Math.sin(t * 4.8 + b.phase * 3)) > 0.70 ? (0.45 + 0.55 * Math.sin(t * 13 + b.phase)) : 0;
           b.walkAt -= dt;
           if (b.walkAt <= 0) {
             b.walkAt = 2.0 + pgRng() * 4.5;
@@ -3451,6 +3538,7 @@ var __treeTrunks = [];
         }
       } else if (b.state === 'fly') {
         amp = 1.0 * reduceK; b.peck = 0;
+        var prevYaw = b.yaw;
         // Boids：采样邻近 4 只鸟分离/对齐/凝聚 + 绕圣索菲亚穹顶盘旋引力
         var sepX = 0, sepY = 0, sepZ = 0, aliX = 0, aliY = 0, aliZ = 0, cohX = 0, cohY = 0, cohZ = 0, nc = 0;
         for (var k = 1; k <= 5; k++) {
@@ -3479,6 +3567,9 @@ var __treeTrunks = [];
         else if (spd < minSpd) { b.vx *= minSpd / spd; b.vy *= minSpd / spd; b.vz *= minSpd / spd; }
         b.x += b.vx * dt; b.y = Math.max(1.2, b.y + b.vy * dt); b.z += b.vz * dt;
         b.yaw = Math.atan2(b.vx, b.vz); b.pitch = clamp(-b.vy * 0.08, -0.5, 0.5);
+        var dYaw = b.yaw - prevYaw; while (dYaw > Math.PI) dYaw -= TAU; while (dYaw < -Math.PI) dYaw += TAU;
+        var wantRoll = clamp(-dYaw / Math.max(dt, 0.01) * 0.45, -0.58, 0.58);
+        b.roll += (wantRoll - b.roll) * Math.min(1, dt * 6);
         if (now > b.flightUntil) b.state = 'land';
       } else {
         // 降落滑翔回广场
@@ -3489,9 +3580,10 @@ var __treeTrunks = [];
         b.vy += (clamp(-b.y * 0.65, -4.5, -1.2) - b.vy) * Math.min(1, dt * 2.5);
         b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
         b.yaw = Math.atan2(b.vx, b.vz); b.pitch = clamp(-b.vy * 0.08, -0.35, 0.35);
-        if (b.y <= 0.05) { b.y = 0; b.vx = b.vy = b.vz = 0; b.state = 'ground'; b.tx = b.x; b.tz = b.z; b.walkAt = 1.5 + pgRng() * 3; }
+        b.roll *= Math.exp(-dt * 4);
+        if (b.y <= 0.05) { b.y = 0; b.vx = b.vy = b.vz = 0; b.roll = 0; b.state = 'ground'; b.tx = b.x; b.tz = b.z; b.walkAt = 1.5 + pgRng() * 3; }
       }
-      _pgP.set(b.x, b.y, b.z); _pgE.set(b.pitch, b.yaw, 0); _pgQ.setFromEuler(_pgE);
+      _pgP.set(b.x, b.y, b.z); _pgE.set(b.pitch, b.yaw, b.roll); _pgQ.setFromEuler(_pgE);
       _pgM4.compose(_pgP, _pgQ, _pgS); pigeonMesh.setMatrixAt(i, _pgM4);
       pgInstArr[i * 4 + 1] = amp; pgInstArr[i * 4 + 3] = b.peck;
     }
@@ -4332,7 +4424,7 @@ var FPG = { snow: 0, shoveled: 0, food: 5, tool: 'shovel', piles: [], snowmen: [
     return m;
   }
   var MAT = { snow: litMat(0xdce9f5, 0.06), snowHi: litMat(0xdce9f5, 0.06, true), snowDim: litMat(0xb8cde0, 0.05), carrot: litMat(0xe67e28, 0.08), chili: litMat(0xd23b2e, 0.1), coal: litMat(0x1a1e26, 0.04), branch: litMat(0x5e4432, 0.05), scarf: litMat(0xc83e52, 0.08), heart: litMat(0xff7d9c, 0.85), star: litMat(0xffd95e, 0.85), pink: litMat(0xf2a7b8, 0.08), blue: litMat(0x3b6ec2, 0.08), green: litMat(0x3f9e6e, 0.08), gold: litMat(0xf2c14e, 0.14), white: litMat(0xf4f8fc, 0.06) };
-  var GEO = { sph: new THREE.SphereGeometry(1, 22, 16), cone: new THREE.ConeGeometry(1, 1, 12), cyl: new THREE.CylinderGeometry(1, 1, 1, 12), box: new THREE.BoxGeometry(1, 1, 1) };
+  var GEO = { sph: new THREE.SphereGeometry(1, 22, 16), cone: new THREE.ConeGeometry(1, 1, 12), cyl: new THREE.CylinderGeometry(1, 1, 1, 12), box: new THREE.BoxGeometry(1, 1, 1), cap: new THREE.CapsuleGeometry(0.5, 1, 6, 12), torus: new THREE.TorusGeometry(1, 0.24, 10, 22) };
   function mesh(geo, mat, x, y, z, sx, sy, sz) { var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.layers.enable(2); return m; }
   // 统一软接触阴影（方案 A：单 draw call InstancedMesh 径向渐变片，随物体高度自动改变半径和浓度）
   var CS_MAX = 64, csAlphaArr = new Float32Array(CS_MAX);
@@ -4384,26 +4476,20 @@ var FPG = { snow: 0, shoveled: 0, food: 5, tool: 'shovel', piles: [], snowmen: [
   }
   var rng = mulberry32(20261213);
   // 合并几何顶点色材质（供雪人装扮单 draw call 合并渲染；fpgVColHiMat 供聚焦高亮独立描边发光）
-  var fpgVColMat = new THREE.ShaderMaterial({
-    vertexShader: GLSL.fpgVColVS, fragmentShader: GLSL.fpgVColFS,
-    uniforms: {
-      uRimBoost: { value: 0 }, uClipY: _fpgClipU, uLinear: solidU.uLinear,
-      uShadow: solidU.uShadow, uShadowVP: solidU.uShadowVP, uAurDyn: solidU.uAurDyn,
-      uCam: U.uCam, uFogC: solidU.uFogC, uHZ: solidU.uHZ, uAmb: solidU.uAmb,
-      uMoonDir: solidU.uMoonDir, uMoonC: solidU.uMoonC, uLC: solidU.uLC, uLP: solidU.uLP, uLamp8: solidU.uLamp8,
-      uFogD: solidU.uFogD, uLI: solidU.uLI, uArchK: solidU.uArchK
-    }
-  });
-  var fpgVColHiMat = new THREE.ShaderMaterial({
-    vertexShader: GLSL.fpgVColVS, fragmentShader: GLSL.fpgVColFS,
-    uniforms: {
-      uRimBoost: { value: 0 }, uClipY: _fpgClipU, uLinear: solidU.uLinear,
-      uShadow: solidU.uShadow, uShadowVP: solidU.uShadowVP, uAurDyn: solidU.uAurDyn,
-      uCam: U.uCam, uFogC: solidU.uFogC, uHZ: solidU.uHZ, uAmb: solidU.uAmb,
-      uMoonDir: solidU.uMoonDir, uMoonC: solidU.uMoonC, uLC: solidU.uLC, uLP: solidU.uLP, uLamp8: solidU.uLamp8,
-      uFogD: solidU.uFogD, uLI: solidU.uLI, uArchK: solidU.uArchK
-    }
-  });
+  function makeVColMat() {
+    return new THREE.ShaderMaterial({
+      vertexShader: GLSL.fpgVColVS, fragmentShader: GLSL.fpgVColFS,
+      uniforms: {
+        uRimBoost: { value: 0 }, uClipY: _fpgClipU, uLinear: solidU.uLinear,
+        uShadow: solidU.uShadow, uShadowVP: solidU.uShadowVP, uAurDyn: solidU.uAurDyn,
+        uCam: U.uCam, uFogC: solidU.uFogC, uHZ: solidU.uHZ, uAmb: solidU.uAmb,
+        uMoonDir: solidU.uMoonDir, uMoonC: solidU.uMoonC, uLC: solidU.uLC, uLP: solidU.uLP, uLamp8: solidU.uLamp8,
+        uFogD: solidU.uFogD, uLI: solidU.uLI, uArchK: solidU.uArchK
+      }
+    });
+  }
+  var fpgVColMat = makeVColMat();
+  var fpgVColHiMat = makeVColMat();
   // 将多个基本体部件（geo, colorHex, emis, x, y, z, sx, sy, sz, rx, ry, rz）合并为单个 BufferGeometry
   var _mgM4 = new THREE.Matrix4(), _mgP = new V3(), _mgQ = new THREE.Quaternion(), _mgE = new THREE.Euler(), _mgS = new V3(), _mgV = new V3(), _mgN = new V3(), _mgN3 = new THREE.Matrix3(), _mgC = new THREE.Color();
   function mergePartsGeo(parts) {
@@ -4606,64 +4692,257 @@ var FPG = { snow: 0, shoveled: 0, food: 5, tool: 'shovel', piles: [], snowmen: [
     sp.scale.set(2.2, 0.55, 1); return sp;
   }
   var CAT_DEFS = [
-    { name: '理工喵·小雪', fur: 0xf2f0ea, patch: 0x8a8f9a, x: -48, z: 14 },
-    { name: '理工喵·煤球', fur: 0x2b2e36, patch: 0x2b2e36, x: -38, z: -20 },
-    { name: '理工喵·橘子', fur: 0xe89a4a, patch: 0xd97f30, x: 34, z: 24 },
-    { name: '理工喵·奶茶', fur: 0xd9c3a5, patch: 0xa98a68, x: 18, z: -30 }
+    { name: '理工喵·小雪', fur: 0xf4f2ed, patch: 0x9aa2b0, belly: 0xfbfaf7, paw: 0xf8f6f2, earIn: 0xf2b5c2, nose: 0xf092a4, eye: 0x4ca6e8, collar: 0xd44658, stripe: 0, plump: 1.0, mask: false, scarf: false, x: -48, z: 14 },
+    { name: '理工喵·煤球', fur: 0x2a2e38, patch: 0x21242d, belly: 0xf4f5f7, paw: 0xf4f5f7, earIn: 0x6e5560, nose: 0x4e424a, eye: 0xf5b841, collar: 0x4a9ee0, stripe: 0, plump: 0.96, mask: false, scarf: false, x: -38, z: -20 },
+    { name: '理工喵·橘子', fur: 0xeb9b4c, patch: 0xc96f24, belly: 0xfbe8cc, paw: 0xf8e6cc, earIn: 0xf2a9a0, nose: 0xe6847c, eye: 0x5cc474, collar: 0xc93a4a, stripe: 0xb85e1a, plump: 1.12, mask: false, scarf: true, x: 34, z: 24 },
+    { name: '理工喵·奶茶', fur: 0xe8d5bc, patch: 0x6b4c38, belly: 0xf5ebdc, paw: 0x634532, earIn: 0xd8a39e, nose: 0x5c3e2e, eye: 0x6ad0f2, collar: 0xd97d96, stripe: 0, plump: 1.0, mask: true, scarf: false, x: 18, z: -30 }
   ];
+  function mkMergedMesh(parts, mat) {
+    var m = new THREE.Mesh(mergePartsGeo(parts), mat);
+    m.layers.enable(2);
+    return m;
+  }
   function makeCat(def) {
-    var fur = litMat(def.fur, 0.08, true), patch = litMat(def.patch, 0.08, true), pink = MAT.pink;
+    var vMat = makeVColMat(), pl = def.plump || 1.0;
     var g = new THREE.Group(); g.position.set(def.x, 0, def.z);
-    var body = mesh(GEO.sph, fur, 0, 0.42, 0, 0.34, 0.3, 0.52); g.add(body);
-    g.add(mesh(GEO.sph, patch, 0.12, 0.58, -0.15, 0.2, 0.14, 0.26));
-    var head = new THREE.Group(); head.position.set(0, 0.72, 0.52); g.add(head);
-    head.add(mesh(GEO.sph, fur, 0, 0, 0, 0.3, 0.27, 0.28));
-    var earL = mesh(GEO.cone, fur, -0.17, 0.3, 0, 0.11, 0.26, 0.11); head.add(earL);
-    var earR = mesh(GEO.cone, fur, 0.17, 0.3, 0, 0.11, 0.26, 0.11); head.add(earR);
-    head.add(mesh(GEO.cone, pink, -0.17, 0.29, 0.05, 0.055, 0.15, 0.055));
-    head.add(mesh(GEO.cone, pink, 0.17, 0.29, 0.05, 0.055, 0.15, 0.055));
-    var eyeL = mesh(GEO.sph, MAT.coal, -0.11, 0.04, 0.26, 0.035, 0.045, 0.035); head.add(eyeL);
-    var eyeR = mesh(GEO.sph, MAT.coal, 0.11, 0.04, 0.26, 0.035, 0.045, 0.035); head.add(eyeR);
-    head.add(mesh(GEO.sph, pink, 0, -0.05, 0.28, 0.04, 0.03, 0.03));
-    [[-0.18, 0.32], [0.18, 0.32], [-0.18, -0.34], [0.18, -0.34]].forEach(function (p) { g.add(mesh(GEO.cyl, fur, p[0], 0.16, p[1], 0.07, 0.34, 0.07)); });
-    var tail = new THREE.Group(); tail.position.set(0, 0.55, -0.5); g.add(tail);
-    var t1 = mesh(GEO.cyl, patch, 0, 0.22, -0.1, 0.06, 0.55, 0.06); t1.rotation.x = 0.5; tail.add(t1);
-    var label = nameSprite(def.name); label.position.set(0, 1.45, 0); g.add(label);
+    // 1) 圆润躯干 + 胸毛绒团 + 个性花纹/条纹 + 项圈/小围巾与鎏金小铃铛（单 draw call）
+    var body = new THREE.Group(); body.position.set(0, 0.43, 0); g.add(body);
+    var bp = [];
+    function bAdd(geo, hex, em, x, y, z, sx, sy, sz, rx, ry, rz) { bp.push({ geo: geo, hex: hex, emis: em, x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, rx: rx, ry: ry, rz: rz }); }
+    bAdd(GEO.cap, def.fur, 0.07, 0, 0.0, 0, 0.56 * pl, 0.48, 0.52 * pl, Math.PI / 2, 0, 0);        // 柔顺胶囊躯干
+    bAdd(GEO.sph, def.fur, 0.07, 0, -0.02, -0.18, 0.30 * pl, 0.28 * pl, 0.32);                      // 圆润后臀
+    bAdd(GEO.sph, def.belly, 0.08, 0, -0.06, 0.24, 0.24 * pl, 0.23, 0.22);                          // 蓬松胸毛围兜
+    bAdd(GEO.sph, def.belly, 0.07, 0, -0.12, 0.0, 0.22 * pl, 0.16, 0.34);                           // 浅色软肚皮
+    if (def.stripe) {
+      // 橘猫背部三道贴身橘棕虎斑条纹
+      [-0.18, 0.0, 0.16].forEach(function (sz) {
+        bAdd(GEO.torus, def.stripe, 0.06, 0, 0.02, sz, 0.23 * pl, 0.212 * pl, 0.11, 0, 0, 0);
+      });
+    } else if (def.patch !== def.fur) {
+      bAdd(GEO.sph, def.patch, 0.06, 0.06, 0.11, -0.12, 0.22 * pl, 0.16, 0.28);
+      if (def.mask) bAdd(GEO.sph, def.patch, 0.06, -0.04, 0.10, 0.06, 0.16, 0.13, 0.18);
+    }
+    // 颈部项圈 / 小围巾 + 鎏金小铃铛
+    bAdd(GEO.torus, def.collar, 0.09, 0, 0.14, 0.32, 0.20, 0.20, 0.20, Math.PI * 0.38, 0, 0);
+    if (def.scarf) {
+      bAdd(GEO.torus, 0xf6ebd4, 0.08, 0, 0.11, 0.33, 0.21, 0.21, 0.18, Math.PI * 0.38, 0, 0);
+      bAdd(GEO.box, def.collar, 0.09, 0.09, -0.02, 0.45, 0.11, 0.22, 0.045, -0.25, 0, -0.18);
+    } else {
+      bAdd(GEO.sph, 0xf4c84c, 0.22, 0, 0.01, 0.48, 0.055, 0.055, 0.055);
+    }
+    body.add(mkMergedMesh(bp, vMat));
+
+    // 2) 圆脸腮帮 + 甜美嘴套 + 粉鼻 + 6 根精致胡须 + 圆尖猫耳（单 draw call）+ 灵动眨眼双眸
+    var head = new THREE.Group(); head.position.set(0, 0.29, 0.44); body.add(head);
+    var hp = [];
+    function hAdd(geo, hex, em, x, y, z, sx, sy, sz, rx, ry, rz) { hp.push({ geo: geo, hex: hex, emis: em, x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, rx: rx, ry: ry, rz: rz }); }
+    hAdd(GEO.sph, def.fur, 0.08, 0, 0.02, 0, 0.29, 0.255, 0.265);                                   // 圆润头颅
+    hAdd(GEO.sph, def.fur, 0.08, -0.11, -0.045, 0.08, 0.175, 0.145, 0.16);                          // 左圆腮帮
+    hAdd(GEO.sph, def.fur, 0.08,  0.11, -0.045, 0.08, 0.175, 0.145, 0.16);                          // 右圆腮帮
+    var muzHex = def.mask ? def.patch : def.belly;
+    hAdd(GEO.sph, muzHex, 0.08, -0.052, -0.068, 0.225, 0.072, 0.056, 0.064);                        // 左嘴套绒球
+    hAdd(GEO.sph, muzHex, 0.08,  0.052, -0.068, 0.225, 0.072, 0.056, 0.064);                        // 右嘴套绒球
+    hAdd(GEO.sph, muzHex, 0.07,  0, -0.105, 0.20, 0.062, 0.042, 0.055);                             // 小下巴
+    if (def.mask) hAdd(GEO.sph, def.patch, 0.06, 0, -0.01, 0.18, 0.16, 0.13, 0.11);                 // 暹罗/布偶重点色面罩
+    if (def.stripe) {
+      // 额头经典"M"字虎斑额纹
+      [-0.06, 0, 0.06].forEach(function (ex) { hAdd(GEO.box, def.stripe, 0.06, ex, 0.14, 0.20, 0.024, 0.09, 0.02, -0.35, 0, 0); });
+    }
+    hAdd(GEO.cone, def.nose, 0.10, 0, -0.036, 0.272, 0.036, 0.032, 0.028, Math.PI, 0, 0);           // 倒三角粉鼻
+    // 精致圆润猫耳（略外倾 + 内耳粉窝）
+    var earHex = (def.mask || def.patch !== def.fur) ? def.patch : def.fur;
+    [-1, 1].forEach(function (sg) {
+      hAdd(GEO.cone, earHex, 0.07, sg * 0.168, 0.245, -0.01, 0.102, 0.21, 0.088, 0.06, 0, -sg * 0.24);
+      hAdd(GEO.cone, def.earIn, 0.09, sg * 0.164, 0.232, 0.032, 0.056, 0.132, 0.044, 0.08, 0, -sg * 0.24);
+      // 两侧各 3 根纤细胡须
+      var whHex = def.fur === 0x2a2e38 ? 0xe8edf4 : 0xf6f8fb;
+      for (var wi = -1; wi <= 1; wi++) {
+        hAdd(GEO.cyl, whHex, 0.12, sg * 0.20, -0.062 + wi * 0.024, 0.21, 0.006, 0.18, 0.006, 0, 0, Math.PI / 2 + sg * wi * 0.16);
+      }
+    });
+    head.add(mkMergedMesh(hp, vMat));
+
+    // 双眼（彩瞳虹膜 + 深黑瞳孔 + 高光星点，支持独立眨眼/眯眼）
+    function makeEye(side) {
+      var eg = new THREE.Group(); eg.position.set(side * 0.108, 0.035, 0.236);
+      var ep = [
+        { geo: GEO.sph, hex: def.eye, emis: 0.18, x: 0, y: 0, z: 0, sx: 0.056, sy: 0.058, sz: 0.032 },
+        { geo: GEO.sph, hex: 0x101318, emis: 0.04, x: 0, y: 0, z: 0.016, sx: 0.032, sy: 0.046, sz: 0.024 },
+        { geo: GEO.sph, hex: 0xffffff, emis: 0.92, x: side * 0.018, y: 0.022, z: 0.034, sx: 0.015, sy: 0.015, sz: 0.012 }
+      ];
+      eg.add(mkMergedMesh(ep, vMat));
+      head.add(eg);
+      return eg;
+    }
+    var eyeL = makeEye(-1), eyeR = makeEye(1);
+
+    // 3) 4 条可动关节猫腿 + 圆润小爪子（支持四足步态、坐姿揣手、抬爪舔毛、伸懒腰）
+    function makeCatLeg(lx, lz, isBack) {
+      var piv = new THREE.Group(); piv.position.set(lx, 0.32, lz);
+      var lp = [];
+      if (isBack) lp.push({ geo: GEO.sph, hex: def.fur, emis: 0.07, x: 0, y: 0.02, z: -0.02, sx: 0.105, sy: 0.13, sz: 0.12 });
+      lp.push({ geo: GEO.cap, hex: def.fur, emis: 0.07, x: 0, y: -0.14, z: 0, sx: 0.115, sy: 0.15, sz: 0.115 });
+      lp.push({ geo: GEO.sph, hex: def.paw, emis: 0.08, x: 0, y: -0.275, z: 0.042, sx: 0.072, sy: 0.048, sz: 0.092 }); // 小肉垫圆爪
+      piv.add(mkMergedMesh(lp, vMat));
+      g.add(piv);
+      return piv;
+    }
+    var legFL = makeCatLeg(-0.15, 0.25, false), legFR = makeCatLeg(0.15, 0.25, false);
+    var legBL = makeCatLeg(-0.16, -0.26, true), legBR = makeCatLeg(0.16, -0.26, true);
+
+    // 4) 双节柔顺长尾（自然 S 形曲线 + 蓬松尾尖）
+    var tail = new THREE.Group(); tail.position.set(0, 0.10, -0.42); body.add(tail);
+    var tBaseHex = def.patch !== def.fur ? def.patch : def.fur;
+    var tbParts = [{ geo: GEO.cap, hex: def.fur, emis: 0.07, x: 0, y: 0.15, z: -0.09, sx: 0.095, sy: 0.18, sz: 0.095, rx: -0.52 }];
+    if (def.stripe) tbParts.push({ geo: GEO.torus, hex: def.stripe, emis: 0.06, x: 0, y: 0.16, z: -0.10, sx: 0.055, sy: 0.055, sz: 0.055, rx: 1.05 });
+    tail.add(mkMergedMesh(tbParts, vMat));
+    var tailTip = new THREE.Group(); tailTip.position.set(0, 0.30, -0.18); tail.add(tailTip);
+    var ttParts = [
+      { geo: GEO.cap, hex: tBaseHex, emis: 0.07, x: 0, y: 0.14, z: -0.04, sx: 0.088, sy: 0.17, sz: 0.088, rx: -0.22 },
+      { geo: GEO.sph, hex: def.fur === 0x2a2e38 ? 0xf2f4f8 : tBaseHex, emis: 0.08, x: 0, y: 0.29, z: -0.07, sx: 0.052, sy: 0.052, sz: 0.052 }
+    ];
+    tailTip.add(mkMergedMesh(ttParts, vMat));
+
+    var label = nameSprite(def.name); label.position.set(0, 1.48, 0); g.add(label);
     fpgGroup.add(g);
-    return { g: g, body: body, head: head, tail: tail, eyeL: eyeL, eyeR: eyeR, label: label, furMat: fur, patchMat: patch, name: def.name, x: def.x, z: def.z, yaw: rng() * TAU, tx: def.x, tz: def.z,
+    return { g: g, body: body, head: head, tail: tail, tailTip: tailTip, eyeL: eyeL, eyeR: eyeR, legFL: legFL, legFR: legFR, legBL: legBL, legBR: legBR, label: label,
+      vColMat: vMat, furMat: vMat, patchMat: vMat, name: def.name, x: def.x, z: def.z, yaw: rng() * TAU, tx: def.x, tz: def.z, walkPhase: rng() * TAU, moving: 0,
+      blinkAt: performance.now() + 2000 + rng() * 3500, blinkUntil: 0,
       state: 'sit', idleAnim: 'rest', stateUntil: performance.now() + 2000 + rng() * 4000, affection: 0, eatUntil: 0, followUntil: 0, phase: rng() * TAU, meowAt: performance.now() + 6000 + rng() * 12000, petUntil: 0, petCdAt: 0, wandCdAt: 0, held: false, pounce: null, moodAt: performance.now() + 8000 + rng() * 15000, greetCdAt: 0, chaseUntil: 0, chaseTarget: null, sleepUntil: 0, curiousUntil: 0, curiousPos: null, pawDist: 0 };
   }
   CAT_DEFS.forEach(function (d) { FPG.cats.push(makeCat(d)); });
-  // 玩家人物（第三人称可见）：冬装低多边形小人
+
+  // 玩家人物（第三人称精致哈尔滨冬装旅人：羽绒派克大衣 + 毛领连帽 + 复古背包 + 飘动围巾 + 绒球针织帽 + 雪地靴，仅 7 draw call）
+  var avatarAct = { kind: '', t0: 0, dur: 0, breathAt: 3.5 };
+  function triggerAvatarAct(kind, durMs) { avatarAct.kind = kind; avatarAct.t0 = performance.now(); avatarAct.dur = durMs || 420; }
   FPG.avatar = (function () {
-    var coat = litMat(0x2e5f8a, 0.08), coatD = litMat(0x24486a, 0.08), skin = litMat(0xf2c9a4, 0.12), pants = litMat(0x333a48, 0.06), boot = litMat(0x22242c, 0.05);
     var g = new THREE.Group();
-    function limb(x, y, mat, r, len) { var piv = new THREE.Group(); piv.position.set(x, y, 0);
-      piv.add(mesh(GEO.cyl, mat, 0, -len / 2, 0, r, len, r)); g.add(piv); return piv; }
-    var legL = limb(-0.16, 0.86, pants, 0.11, 0.78), legR = limb(0.16, 0.86, pants, 0.11, 0.78);
-    legL.add(mesh(GEO.box, boot, 0, -0.82, 0.07, 0.17, 0.1, 0.3));
-    legR.add(mesh(GEO.box, boot, 0, -0.82, 0.07, 0.17, 0.1, 0.3));
+    var cParka = 0x2a5a85, cParkaD = 0x20476b, cFur = 0xf0ece2, cScarf = 0xc93c52, cCream = 0xf5ecd8;
+    var cPack = 0x8a5b38, cPackD = 0x6b4326, cBrass = 0xe8be58, cSkin = 0xf4ccb0, cHair = 0x523729;
+    var cPants = 0x2c3446, cBoot = 0x5c3c28, cSole = 0x1d2028;
+
+    // 1) 躯干：蓬松分段绗缝羽绒派克大衣 + 奶油毛领连帽 + 贴身复古双肩背包 + 颈间针织围巾
     var body = new THREE.Group(); g.add(body);
-    body.add(mesh(GEO.cyl, coat, 0, 1.18, 0, 0.34, 0.72, 0.27));
-    body.add(mesh(GEO.sph, coat, 0, 1.52, 0, 0.35, 0.2, 0.28));
-    body.add(mesh(GEO.box, MAT.white, 0, 1.2, 0.26, 0.07, 0.62, 0.04)); // 拉链
-    var armL = limb(-0.42, 1.46, coatD, 0.09, 0.62), armR = limb(0.42, 1.46, coatD, 0.09, 0.62);
-    armL.rotation.z = 0.14; armR.rotation.z = -0.14;
-    armL.add(mesh(GEO.sph, MAT.scarf, 0, -0.66, 0, 0.1, 0.1, 0.1)); // 手套
-    armR.add(mesh(GEO.sph, MAT.scarf, 0, -0.66, 0, 0.1, 0.1, 0.1));
-    body.add(mesh(GEO.cyl, MAT.scarf, 0, 1.66, 0, 0.24, 0.18, 0.24)); // 围巾
-    body.add(mesh(GEO.box, MAT.scarf, 0.14, 1.38, 0.27, 0.16, 0.42, 0.05));
-    var head = new THREE.Group(); head.position.set(0, 1.92, 0); body.add(head);
-    head.add(mesh(GEO.sph, skin, 0, 0, 0, 0.26, 0.28, 0.25));
-    head.add(mesh(GEO.sph, MAT.coal, -0.09, 0.03, 0.23, 0.03, 0.04, 0.03));
-    head.add(mesh(GEO.sph, MAT.coal, 0.09, 0.03, 0.23, 0.03, 0.04, 0.03));
-    head.add(mesh(GEO.sph, MAT.pink, -0.16, -0.07, 0.2, 0.06, 0.04, 0.03));
-    head.add(mesh(GEO.sph, MAT.pink, 0.16, -0.07, 0.2, 0.06, 0.04, 0.03));
-    head.add(mesh(GEO.sph, MAT.scarf, 0, 0.17, -0.02, 0.28, 0.2, 0.27)); // 毛线帽
-    head.add(mesh(GEO.cyl, MAT.white, 0, 0.1, 0, 0.29, 0.1, 0.29));
-    head.add(mesh(GEO.sph, MAT.white, 0, 0.4, 0, 0.1, 0.1, 0.1)); // 帽球
+    var tp = [];
+    function tAdd(geo, hex, em, x, y, z, sx, sy, sz, rx, ry, rz) { tp.push({ geo: geo, hex: hex, emis: em, x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, rx: rx, ry: ry, rz: rz }); }
+    // 羽绒服主体（三段蓬松羽绒囊叠合 + 贴合微凹压线 + 下摆奶油滚毛边，柔和不外凸）
+    tAdd(GEO.cap, cParka, 0.08, 0, 1.18, 0, 0.61, 0.40, 0.48);                                     // 核心躯干支撑
+    tAdd(GEO.sph, cParka, 0.08, 0, 1.38, 0, 0.318, 0.195, 0.246);                                   // 上胸蓬松羽绒囊
+    tAdd(GEO.sph, cParka, 0.08, 0, 1.18, 0, 0.328, 0.190, 0.256);                                   // 中腰蓬松羽绒囊
+    tAdd(GEO.sph, cParka, 0.08, 0, 0.98, 0, 0.342, 0.185, 0.266);                                   // 下摆微 A 字羽绒囊
+    tAdd(GEO.cyl, cParka, 0.08, 0, 0.86, 0, 0.338, 0.15, 0.264);                                    // 下摆裙口
+    tAdd(GEO.torus, cParkaD, 0.06, 0, 1.28, 0, 0.256, 0.200, 0.075, Math.PI / 2, 0, 0);             // 贴合绗缝隐线 1
+    tAdd(GEO.torus, cParkaD, 0.06, 0, 1.08, 0, 0.264, 0.206, 0.075, Math.PI / 2, 0, 0);             // 贴合绗缝隐线 2
+    tAdd(GEO.torus, cFur, 0.09, 0, 0.785, 0, 0.285, 0.222, 0.125, Math.PI / 2, 0, 0);               // 下摆贴身奶油毛边
+    // 正面门襟拉链 + 复古牛角扣 + 双侧微弧暖手口袋
+    tAdd(GEO.box, cCream, 0.08, 0, 1.18, 0.252, 0.048, 0.68, 0.032);
+    [1.38, 1.21, 1.04].forEach(function (by) {
+      tAdd(GEO.box, cPackD, 0.06, 0, by, 0.270, 0.082, 0.022, 0.020);
+      tAdd(GEO.sph, cBrass, 0.14, 0.032, by, 0.278, 0.011, 0.011, 0.009);
+    });
+    tAdd(GEO.box, cParkaD, 0.07, -0.175, 0.96, 0.232, 0.125, 0.135, 0.052, 0, -0.22, 0.10);
+    tAdd(GEO.box, cParkaD, 0.07,  0.175, 0.96, 0.232, 0.125, 0.135, 0.052, 0,  0.22, -0.10);
+    // 蓬松毛领连帽（垂落肩后）+ 针织围巾环 + 柔顺右胸垂巾与流苏
+    tAdd(GEO.sph, cParkaD, 0.07, 0, 1.49, -0.14, 0.265, 0.155, 0.19, 0.35, 0, 0);                   // 垂落兜帽
+    tAdd(GEO.torus, cFur, 0.10, 0, 1.54, -0.04, 0.245, 0.215, 0.20, Math.PI * 0.44, 0, 0);          // 蓬松奶油毛领
+    tAdd(GEO.torus, cScarf, 0.09, 0, 1.62, 0.015, 0.205, 0.205, 0.23, Math.PI / 2, 0, 0);           // 颈间暖红围巾
+    tAdd(GEO.torus, cCream, 0.09, 0, 1.57, 0.025, 0.21, 0.21, 0.09, Math.PI / 2, 0, 0);             // 围巾奶油条纹
+    tAdd(GEO.cap, cScarf, 0.09, 0.138, 1.37, 0.248, 0.115, 0.18, 0.048, -0.08, 0.22, -0.08);        // 胸前柔顺垂巾
+    tAdd(GEO.box, cCream, 0.09, 0.150, 1.255, 0.264, 0.105, 0.042, 0.032, -0.08, 0.22, -0.08);      // 垂巾奶油横纹
+    [-0.032, 0, 0.032].forEach(function (fx) {
+      tAdd(GEO.cyl, cCream, 0.09, 0.156 + fx, 1.168, 0.270 - fx * 0.22, 0.012, 0.055, 0.012, -0.08, 0, -0.08);
+    });
+    // 背面焦糖皮质复古小背包 + 翻盖铜扣 + 贴肩无外凸双背带
+    tAdd(GEO.cap, cPack, 0.08, 0, 1.18, -0.275, 0.40, 0.24, 0.24);
+    tAdd(GEO.box, cPackD, 0.07, 0, 1.33, -0.31, 0.36, 0.12, 0.16, 0.14, 0, 0);                      // 背包顶盖
+    tAdd(GEO.box, cBrass, 0.16, 0, 1.255, -0.395, 0.068, 0.055, 0.024);                             // 复古黄铜扣
+    tAdd(GEO.box, cPackD, 0.07, 0, 1.04, -0.382, 0.25, 0.135, 0.058);                               // 外小袋
+    [-1, 1].forEach(function (sg) {
+      var sx = sg * 0.21;
+      tAdd(GEO.box, cPackD, 0.06, sg * 0.105, 1.20, -0.382, 0.032, 0.24, 0.018);                    // 背包皮质装饰带
+      tAdd(GEO.box, cPackD, 0.06, sx, 1.485, -0.02, 0.052, 0.028, 0.34, 0.12, 0, 0);                // 肩顶贴合背带
+      tAdd(GEO.box, cPackD, 0.06, sx, 1.265, 0.195, 0.044, 0.40, 0.024, -0.06, sg * 0.52, 0);       // 胸前贴身背带
+      tAdd(GEO.box, cBrass, 0.14, sx, 1.255, 0.208, 0.048, 0.024, 0.016, 0, sg * 0.52, 0);          // 背带黄铜日字扣
+      tAdd(GEO.box, cPackD, 0.06, sg * 0.23, 1.06, -0.04, 0.028, 0.036, 0.32, 0, 0, 0);             // 腋下回连背带
+    });
+    body.add(mkMergedMesh(tp, fpgVColMat));
+
+    // 2) 背面飘动围巾尾（随行走速度和冬风摆动）
+    var scarfTail = new THREE.Group(); scarfTail.position.set(0.15, 1.54, -0.21); body.add(scarfTail);
+    var stp = [
+      { geo: GEO.box, hex: cScarf, emis: 0.09, x: 0, y: -0.22, z: -0.03, sx: 0.125, sy: 0.42, sz: 0.038, rx: 0.12 },
+      { geo: GEO.box, hex: cCream, emis: 0.09, x: 0, y: -0.34, z: -0.045, sx: 0.128, sy: 0.055, sz: 0.042, rx: 0.12 },
+      { geo: GEO.cyl, hex: cCream, emis: 0.09, x: -0.04, y: -0.46, z: -0.06, sx: 0.015, sy: 0.08, sz: 0.015 },
+      { geo: GEO.cyl, hex: cCream, emis: 0.09, x: 0, y: -0.46, z: -0.06, sx: 0.015, sy: 0.08, sz: 0.015 },
+      { geo: GEO.cyl, hex: cCream, emis: 0.09, x: 0.04, y: -0.46, z: -0.06, sx: 0.015, sy: 0.08, sz: 0.015 }
+    ];
+    scarfTail.add(mkMergedMesh(stp, fpgVColMat));
+
+    // 3) 精致头部：暖色面庞 + 柔和笑颜 + 灵动高光眼神 + 栗棕柔顺碎刘海 + 暖红翻边毛线帽与绒球
+    var head = new THREE.Group(); head.position.set(0, 1.90, 0); body.add(head);
+    var hdp = [];
+    function hdAdd(geo, hex, em, x, y, z, sx, sy, sz, rx, ry, rz) { hdp.push({ geo: geo, hex: hex, emis: em, x: x, y: y, z: z, sx: sx, sy: sy, sz: sz, rx: rx, ry: ry, rz: rz }); }
+    hdAdd(GEO.sph, cSkin, 0.11, 0, 0, 0, 0.245, 0.255, 0.24);                                       // 柔和面庞
+    hdAdd(GEO.sph, cSkin, 0.10, -0.23, -0.01, 0, 0.045, 0.055, 0.035);                              // 左耳
+    hdAdd(GEO.sph, cSkin, 0.10,  0.23, -0.01, 0, 0.045, 0.055, 0.035);                              // 右耳
+    hdAdd(GEO.sph, 0xedb898, 0.10, 0, -0.024, 0.238, 0.025, 0.022, 0.022);                          // 小鼻尖
+    // 温暖柔和微笑嘴角
+    hdAdd(GEO.sph, 0xd87a78, 0.10, 0, -0.086, 0.224, 0.026, 0.009, 0.012);
+    hdAdd(GEO.sph, 0xd87a78, 0.10, -0.024, -0.080, 0.219, 0.014, 0.008, 0.010, 0, 0, -0.35);
+    hdAdd(GEO.sph, 0xd87a78, 0.10,  0.024, -0.080, 0.219, 0.014, 0.008, 0.010, 0, 0,  0.35);
+    [-1, 1].forEach(function (sg) {
+      hdAdd(GEO.sph, 0x221d24, 0.04, sg * 0.084, 0.018, 0.218, 0.032, 0.037, 0.020);                // 明亮眸子
+      hdAdd(GEO.sph, 0xffffff, 0.92, sg * 0.092, 0.030, 0.235, 0.011, 0.011, 0.008);                // 主眼神高光
+      hdAdd(GEO.sph, 0xffffff, 0.80, sg * 0.076, 0.008, 0.234, 0.005, 0.005, 0.005);                // 副眼神星点
+      hdAdd(GEO.sph, cHair, 0.07, sg * 0.086, 0.074, 0.214, 0.036, 0.009, 0.010, 0, 0, -sg * 0.06); // 柔和弯眉
+      hdAdd(GEO.sph, 0xf3a3ae, 0.10, sg * 0.132, -0.038, 0.194, 0.044, 0.026, 0.018);               // 冬日红润腮红
+    });
+    // 栗棕后脑柔顺发梢 + 鬓角软发 + 贴帽檐轻薄八字刘海（完全不压眉眼）
+    hdAdd(GEO.sph, cHair, 0.08, 0, -0.02, -0.075, 0.252, 0.228, 0.218);
+    hdAdd(GEO.sph, cHair, 0.08, -0.205, 0.005, 0.065, 0.065, 0.12, 0.082);
+    hdAdd(GEO.sph, cHair, 0.08,  0.205, 0.005, 0.065, 0.065, 0.12, 0.082);
+    hdAdd(GEO.sph, cHair, 0.08, -0.072, 0.114, 0.165, 0.088, 0.038, 0.072, 0, 0, 0.18);
+    hdAdd(GEO.sph, cHair, 0.08,  0.072, 0.114, 0.165, 0.088, 0.038, 0.072, 0, 0, -0.18);
+    // 暖红翻边毛线帽 + 奶油针织宽帽檐 + 蓬松大绒球
+    hdAdd(GEO.sph, cScarf, 0.09, 0, 0.14, -0.03, 0.268, 0.235, 0.265, -0.16, 0, 0);
+    hdAdd(GEO.torus, cCream, 0.10, 0, 0.09, -0.015, 0.245, 0.245, 0.26, Math.PI / 2 - 0.16, 0, 0);
+    hdAdd(GEO.sph, cCream, 0.10, 0, 0.40, -0.085, 0.095, 0.092, 0.095);
+    head.add(mkMergedMesh(hdp, fpgVColMat));
+
+    // 4) 圆润无缝肩臂（肩球严密衔接派克大衣，带毛袖口与带拇指保暖连指手套）
+    function makeArm(side) {
+      var piv = new THREE.Group(); piv.position.set(side * 0.34, 1.46, 0);
+      var ap = [
+        { geo: GEO.sph, hex: cParka, emis: 0.08, x: 0, y: 0.0, z: 0, sx: 0.135, sy: 0.13, sz: 0.135 },
+        { geo: GEO.cap, hex: cParkaD, emis: 0.07, x: side * 0.025, y: -0.26, z: 0.01, sx: 0.195, sy: 0.34, sz: 0.195, rz: side * 0.08 },
+        { geo: GEO.torus, hex: cFur, emis: 0.10, x: side * 0.045, y: -0.50, z: 0.015, sx: 0.095, sy: 0.095, sz: 0.11, rx: Math.PI / 2 },
+        { geo: GEO.sph, hex: cScarf, emis: 0.09, x: side * 0.05, y: -0.59, z: 0.02, sx: 0.082, sy: 0.095, sz: 0.075 },
+        { geo: GEO.sph, hex: cScarf, emis: 0.09, x: side * 0.01, y: -0.58, z: 0.075, sx: 0.038, sy: 0.048, sz: 0.042 } // 手套大拇指
+      ];
+      piv.add(mkMergedMesh(ap, fpgVColMat));
+      body.add(piv);
+      return piv;
+    }
+    var armL = makeArm(-1), armR = makeArm(1);
+    armL.rotation.z = 0.09; armR.rotation.z = -0.09;
+
+    // 5) 暖裤与毛边雪地靴
+    function makeLeg(side) {
+      var piv = new THREE.Group(); piv.position.set(side * 0.145, 0.84, 0);
+      var lp = [
+        { geo: GEO.cap, hex: cPants, emis: 0.06, x: 0, y: -0.32, z: 0, sx: 0.21, sy: 0.42, sz: 0.21 },
+        { geo: GEO.torus, hex: cFur, emis: 0.10, x: 0, y: -0.60, z: 0, sx: 0.105, sy: 0.105, sz: 0.13, rx: Math.PI / 2 },
+        { geo: GEO.cyl, hex: cBoot, emis: 0.07, x: 0, y: -0.71, z: 0.01, sx: 0.095, sy: 0.20, sz: 0.10 },
+        { geo: GEO.sph, hex: cBoot, emis: 0.07, x: 0, y: -0.78, z: 0.095, sx: 0.092, sy: 0.068, sz: 0.145 },
+        { geo: GEO.box, hex: cSole, emis: 0.04, x: 0, y: -0.825, z: 0.065, sx: 0.185, sy: 0.042, sz: 0.30 }
+      ];
+      piv.add(mkMergedMesh(lp, fpgVColMat));
+      g.add(piv);
+      return piv;
+    }
+    var legL = makeLeg(-1), legR = makeLeg(1);
     g.visible = false; fpgGroup.add(g);
-    return { g: g, body: body, head: head, armL: armL, armR: armR, legL: legL, legR: legR };
+    return { g: g, body: body, head: head, armL: armL, armR: armR, legL: legL, legR: legR, scarfTail: scarfTail };
   })();
   function updateAvatar(dt, t) {
     if (isGround() && cam.moving > 0.1) {
@@ -4681,15 +4960,48 @@ var FPG = { snow: 0, shoveled: 0, food: 5, tool: 'shovel', piles: [], snowmen: [
     var a = FPG.avatar; if (!a) return;
     a.g.visible = cam.mode === 'tp';
     if (!a.g.visible) return;
-    a.g.position.set(cam.fpPos[0], Math.abs(Math.sin(cam.walkPhase)) * 0.07 * cam.moving, cam.fpPos[2]);
+    var mv = Math.min(1.5, cam.moving), sw = Math.sin(cam.walkPhase) * 0.62 * Math.min(1.25, mv);
+    var hop = Math.abs(Math.sin(cam.walkPhase)) * 0.065 * Math.min(1.2, mv);
+    a.g.position.set(cam.fpPos[0], hop, cam.fpPos[2]);
     a.g.rotation.y = cam.playerYaw;
-    var sw = Math.sin(cam.walkPhase) * 0.65 * cam.moving;
+    // 躯干前倾（奔跑自然前倾）、细微肩胯反向扭动与呼吸起伏
+    var wantLean = mv * (keys.shift ? 0.15 : 0.07);
+    a.body.rotation.x += (wantLean - a.body.rotation.x) * Math.min(1, dt * 10);
+    a.body.rotation.y = Math.sin(cam.walkPhase) * 0.075 * Math.min(1, mv);
+    a.body.position.y = Math.sin(t * 2.1) * 0.014 + hop * 0.35;
     a.legL.rotation.x = sw; a.legR.rotation.x = -sw;
     var holding = FPG.cats.some(function (c) { return c.held; });
-    if (holding) { a.armL.rotation.x = -1.05; a.armR.rotation.x = -1.05; } // 抱猫姿势
-    else { a.armL.rotation.x = -sw * 0.8; a.armR.rotation.x = sw * 0.8; }
-    a.body.position.y = Math.sin(t * 2) * 0.015 + Math.abs(Math.sin(cam.walkPhase)) * 0.03 * cam.moving;
-    a.head.rotation.y = Math.sin(t * 0.6) * 0.08 * (1 - cam.moving);
+    var now = performance.now(), actK = (avatarAct.dur && now - avatarAct.t0 < avatarAct.dur) ? (now - avatarAct.t0) / avatarAct.dur : -1;
+    if (holding) {
+      a.armL.rotation.x = -1.02; a.armR.rotation.x = -1.02;
+      a.armL.rotation.z = -0.14; a.armR.rotation.z = 0.14;
+    } else if (actK >= 0) {
+      var swing = Math.sin(actK * Math.PI);
+      if (avatarAct.kind === 'throw') {
+        a.armR.rotation.x = -1.75 * Math.sin(actK * Math.PI * 1.15);
+        a.armL.rotation.x = 0.35 * swing;
+      } else {
+        a.armR.rotation.x = -0.85 * swing; a.armL.rotation.x = -0.65 * swing;
+      }
+      a.armL.rotation.z = 0.09; a.armR.rotation.z = -0.09;
+    } else {
+      a.armL.rotation.x = -sw * 0.82; a.armR.rotation.x = sw * 0.82;
+      a.armL.rotation.z = 0.09 + mv * 0.04; a.armR.rotation.z = -(0.09 + mv * 0.04);
+    }
+    // 背面围巾尾随步速与寒风自然飘动
+    if (a.scarfTail) {
+      var windK = 0.25 + (env.wind || 0.25) * 0.9 + mv * 0.55;
+      a.scarfTail.rotation.x = 0.18 + mv * 0.34 + Math.sin(t * 3.8 + cam.walkPhase) * 0.16 * windK;
+      a.scarfTail.rotation.z = Math.sin(t * 2.6) * 0.14 * windK - Math.sin(cam.walkPhase) * 0.12 * Math.min(1, mv);
+    }
+    a.head.rotation.y = Math.sin(t * 0.65) * 0.10 * (1 - Math.min(1, mv));
+    a.head.rotation.x = Math.sin(t * 1.1) * 0.03;
+    // 冬夜静立时偶尔呼出一缕轻盈白雾
+    if (!REDUCE && mv < 0.1 && t > avatarAct.breathAt) {
+      avatarAct.breathAt = t + 3.8 + rng() * 2.8;
+      var bx = cam.fpPos[0] + Math.sin(cam.playerYaw) * 0.28, bz = cam.fpPos[2] + Math.cos(cam.playerYaw) * 0.28;
+      mist.push({ p: [bx, 1.80, bz], v: [Math.sin(cam.playerYaw) * 0.7 + WIND.x * 0.12, 0.38, Math.cos(cam.playerYaw) * 0.7 + WIND.z * 0.12], age: 0, life: 1.15, sz: 0.32, ph: rng() * TAU });
+    }
   }
   // 粒子（雪粒/爱心，使用对象池避免频繁分配 Mesh）
   function burst(x, y, z, color, n, up) {
@@ -4737,7 +5049,7 @@ var FPG = { snow: 0, shoveled: 0, food: 5, tool: 'shovel', piles: [], snowmen: [
   function doShovel() {
     var p = nearest(FPG.piles, 4.6, function (o) { return o.hp > 0; });
     if (!p) { toast('走近一堆雪再铲（广场上亮白色的雪堆）'); return false; }
-    p.hp--; FPG.snow += 2; burst(p.x, 0.7, p.z, 'snow', 16, 1.6);
+    p.hp--; FPG.snow += 2; triggerAvatarAct('shovel', 380); burst(p.x, 0.7, p.z, 'snow', 16, 1.6);
     if (typeof window.__playShovelSfx === 'function') window.__playShovelSfx(p.x, 0.4, p.z); else snowCrunch();
     if (typeof window.__stampTrail === 'function') window.__stampTrail(p.x, p.z, 1.35, 0.95);
     buzz(14);
@@ -4886,6 +5198,7 @@ var FPG = { snow: 0, shoveled: 0, food: 5, tool: 'shovel', piles: [], snowmen: [
     sb.vx = P.fwd[0] * sp; sb.vy = (P.fwd[1] + 0.16) * sp; sb.vz = P.fwd[2] * sp;
     sb.life = 4.5; sb.m.position.set(sb.x, sb.y, sb.z); sb.m.visible = true;
     sbActive.push(sb);
+    triggerAvatarAct('throw', 360);
     buzz(12);
     if (typeof window.__uiTick === 'function') window.__uiTick(0.72);
     paint(); return true;
@@ -5184,23 +5497,38 @@ var FPG = { snow: 0, shoveled: 0, food: 5, tool: 'shovel', piles: [], snowmen: [
     FPG.cats.forEach(function (c) {
       var dPlayer = dist2(c.x, c.z);
       var petting = now < c.petUntil;
-      c.tail.rotation.z = Math.sin(t * (petting ? 7.5 : 3.2) + c.phase) * (petting ? 0.65 : 0.45);
-      var eyeSquint = petting || now < c.sleepUntil ? 0.25 : 1;
-      c.eyeL.scale.y = 0.045 * eyeSquint; c.eyeR.scale.y = 0.045 * eyeSquint;
+      c.moving = 0;
+      // 自然眨眼 + 抚摸/瞌睡时惬意眯眼
+      if (now > c.blinkAt) { c.blinkUntil = now + 150; c.blinkAt = now + 2600 + rng() * 3800; }
+      var eyeSquint = (petting || now < c.sleepUntil) ? 0.22 : (now < c.blinkUntil ? 0.10 : 1.0);
+      c.eyeL.scale.y = eyeSquint; c.eyeR.scale.y = eyeSquint;
+      // 灵动双节尾巴自然律动
+      var tailSpd = petting ? 7.2 : (now < c.followUntil ? 5.2 : 2.8);
+      var tailAmp = petting ? 0.58 : (now < c.followUntil ? 0.42 : 0.30);
+      c.tail.rotation.z = Math.sin(t * tailSpd + c.phase) * tailAmp;
+      c.tail.rotation.x = petting || now < c.followUntil ? -0.35 : 0.0;
+      if (c.tailTip) {
+        c.tailTip.rotation.z = Math.sin(t * tailSpd + c.phase - 0.85) * (tailAmp * 1.15);
+        c.tailTip.rotation.x = petting || now < c.followUntil ? -0.22 : 0.15;
+      }
+      // 重置躯干与四肢基准姿态（具体动作再叠加）
+      c.body.position.y = 0.43 + Math.sin(t * 2.2 + c.phase) * 0.01;
+      c.body.rotation.x = 0; c.body.scale.set(1, 1, 1);
       if (c.label) c.label.visible = !c.held;
+      var grooming = false, loafing = false, stretching = false;
       if (c.held) {
         if (cam.mode === 'tp') {
-          c.x = cam.fpPos[0] + Math.sin(cam.playerYaw) * 0.55;
-          c.z = cam.fpPos[2] + Math.cos(cam.playerYaw) * 0.55;
+          c.x = cam.fpPos[0] + Math.sin(cam.playerYaw) * 0.52;
+          c.z = cam.fpPos[2] + Math.cos(cam.playerYaw) * 0.52;
           c.yaw = cam.playerYaw;
-          c.g.position.y = 0.98 + Math.sin(t * 2.4 + c.phase) * 0.03;
+          c.g.position.y = 0.96 + Math.sin(t * 2.4 + c.phase) * 0.025;
         } else {
-          var hx = cam.fpPos[0] + Math.sin(cam.fpYaw) * 0.95, hz = cam.fpPos[2] - Math.cos(cam.fpYaw) * 0.95;
+          var hx = cam.fpPos[0] + Math.sin(cam.fpYaw) * 0.92, hz = cam.fpPos[2] - Math.cos(cam.fpYaw) * 0.92;
           c.x = hx; c.z = hz;
           c.yaw = Math.atan2(Math.sin(cam.fpYaw), -Math.cos(cam.fpYaw));
-          c.g.position.y = 0.62 + Math.sin(t * 2.4 + c.phase) * 0.03; // 怀里呼吸起伏
+          c.g.position.y = 0.62 + Math.sin(t * 2.4 + c.phase) * 0.025;
         }
-        c.head.rotation.x = 0.15 + Math.sin(t * 2 + c.phase) * 0.06;
+        c.head.rotation.x = 0.12 + Math.sin(t * 2 + c.phase) * 0.06; c.head.rotation.z = 0; loafing = true;
         if (now > c.meowAt) { c.meowAt = now + 9000 + rng() * 12000; meow(c); bubble(c.name + '：喵呜~ ❤'); }
       } else if (c.pounce) {
         var pu = Math.min(1, (now - c.pounce.t0) / c.pounce.dur);
@@ -5208,7 +5536,8 @@ var FPG = { snow: 0, shoveled: 0, food: 5, tool: 'shovel', piles: [], snowmen: [
         c.z = c.pounce.fz + (c.pounce.tz - c.pounce.fz) * pu;
         c.yaw = Math.atan2(c.pounce.tx - c.pounce.fx, c.pounce.tz - c.pounce.fz);
         c.g.position.y = Math.sin(pu * Math.PI) * 0.85;
-        c.head.rotation.x = 0.3;
+        c.body.rotation.x = (0.5 - pu) * 0.45; c.head.rotation.x = 0.25; c.head.rotation.z = 0;
+        c.legFL.rotation.x = -0.65; c.legFR.rotation.x = -0.65; c.legBL.rotation.x = 0.65; c.legBR.rotation.x = 0.65;
         if (pu >= 1) {
           var wasStartle = !!c.pounce.startle;
           c.pounce = null; c.g.position.y = 0; c.state = 'sit'; c.stateUntil = now + 2500;
@@ -5219,17 +5548,16 @@ var FPG = { snow: 0, shoveled: 0, food: 5, tool: 'shovel', piles: [], snowmen: [
           }
         }
       } else if (petting) {
-        c.head.rotation.x = 0.42 + Math.sin(t * 6 + c.phase) * 0.08;
-        c.g.position.y = 0;
+        c.head.rotation.x = 0.36 + Math.sin(t * 6 + c.phase) * 0.08; c.head.rotation.z = Math.sin(t * 3 + c.phase) * 0.12;
+        c.g.position.y = 0; loafing = true;
         var wantYawP = Math.atan2(cam.fpPos[0] - c.x, cam.fpPos[2] - c.z);
         c.yaw += angDiff(wantYawP, c.yaw) * Math.min(1, dt * 5);
       } else if (now < c.curiousUntil && c.curiousPos) {
-        // P1-7 玩家哈气时好奇抬头张望
+        // P1-7 玩家哈气时好奇歪头仰望
         var wyC = Math.atan2(c.curiousPos[0] - c.x, c.curiousPos[2] - c.z);
         c.yaw += angDiff(wyC, c.yaw) * Math.min(1, dt * 6);
         c.head.rotation.x = -0.34 + Math.sin(t * 3 + c.phase) * 0.06;
-        c.head.rotation.z = Math.sin(t * 1.8 + c.phase) * 0.14;
-        c.tail.rotation.z = Math.sin(t * 5.2 + c.phase) * 0.5;
+        c.head.rotation.z = Math.sin(t * 1.8 + c.phase) * 0.18;
         c.g.position.y = 0;
       } else if (now < c.chaseUntil && c.chaseTarget && !c.chaseTarget.held) {
         c.head.rotation.z = 0;
@@ -5237,10 +5565,9 @@ var FPG = { snow: 0, shoveled: 0, food: 5, tool: 'shovel', piles: [], snowmen: [
         c.head.rotation.x = 0;
         if (Math.hypot(c.chaseTarget.x - c.x, c.chaseTarget.z - c.z) < 1.1) { c.chaseUntil = 0; bubble(c.name + '：抓到你啦！'); burst(c.x, 0.8, c.z, 'heart', 5, 0.8); }
       } else if (now < c.sleepUntil) {
-        c.head.rotation.x = 0.35; c.head.rotation.z = 0; c.g.position.y = 0;
-        if (c.state === 'walk' && Math.hypot(c.tx - c.x, c.tz - c.z) > 0.9) moveCat(c, c.tx, c.tz, dt, 1.6, t);
+        c.head.rotation.x = 0.35; c.head.rotation.z = 0.15; c.g.position.y = 0; loafing = true;
+        if (c.state === 'walk' && Math.hypot(c.tx - c.x, c.tz - c.z) > 0.9) { loafing = false; moveCat(c, c.tx, c.tz, dt, 1.6, t); }
       } else if (c.affection >= 6 && isGround() && dPlayer > 6 && dPlayer < 26 && now > c.greetCdAt && now >= c.followUntil) {
-        // 好感高主动跑来迎接
         c.head.rotation.z = 0;
         moveCat(c, cam.fpPos[0], cam.fpPos[2], dt, 4.2, t);
         c.head.rotation.x = -0.1;
@@ -5253,10 +5580,9 @@ var FPG = { snow: 0, shoveled: 0, food: 5, tool: 'shovel', piles: [], snowmen: [
         moveCat(c, cam.fpPos[0], cam.fpPos[2], dt, 3.4, t);
         c.head.rotation.x = 0;
       } else if (dPlayer < 5 && isGround()) {
-        // 看向玩家，太近就蹭腿绕圈
         var wantYaw = Math.atan2(cam.fpPos[0] - c.x, cam.fpPos[2] - c.z);
         c.yaw += angDiff(wantYaw, c.yaw) * Math.min(1, dt * 5);
-        c.head.rotation.x = -0.12; c.head.rotation.z = 0;
+        c.head.rotation.x = -0.14; c.head.rotation.z = Math.sin(t * 1.4 + c.phase) * 0.08;
         if (dPlayer < 1.6 && c.affection > 0) {
           var a = t * 1.6 + c.phase;
           moveCat(c, cam.fpPos[0] + Math.sin(a) * 1.1, cam.fpPos[2] + Math.cos(a) * 1.1, dt, 1.8, t);
@@ -5268,8 +5594,6 @@ var FPG = { snow: 0, shoveled: 0, food: 5, tool: 'shovel', piles: [], snowmen: [
           bubble(c.name + '：' + moods[(rng() * moods.length) | 0]);
         }
       } else {
-        // P1-7 闲置动作：舔爪(groom) / 伸懒腰(stretch) / 追雪花(chaseSnow) / 夜里去路灯光池取暖
-        if (c.body) { c.body.scale.set(0.34, 0.3, 0.52); c.body.rotation.x = 0; }
         c.head.rotation.z = 0;
         if (now > c.stateUntil) {
           if (c.state === 'sit') {
@@ -5291,27 +5615,55 @@ var FPG = { snow: 0, shoveled: 0, food: 5, tool: 'shovel', piles: [], snowmen: [
           }
         }
         if (c.state === 'walk') {
-          c.head.rotation.x = Math.sin(t * 0.8 + c.phase) * 0.1;
+          c.head.rotation.x = Math.sin(t * 0.8 + c.phase) * 0.08;
           if (Math.hypot(c.tx - c.x, c.tz - c.z) < 0.85) { c.state = 'sit'; c.stateUntil = now + 3500 + rng() * 5000; c.idleAnim = rng() < 0.5 ? 'groom' : 'rest'; }
           else moveCat(c, c.tx, c.tz, dt, 1.5, t);
         } else if (c.idleAnim === 'groom') {
-          c.head.rotation.x = 0.48 + Math.sin(t * 6.5 + c.phase) * 0.14;
+          grooming = true;
+          c.head.rotation.x = 0.44 + Math.sin(t * 6.5 + c.phase) * 0.14;
           c.head.rotation.z = 0.24;
           c.g.position.y = 0;
         } else if (c.idleAnim === 'stretch') {
+          stretching = true;
           var stK = 0.5 + 0.5 * Math.sin(t * 1.4 + c.phase);
-          if (c.body) { c.body.scale.set(0.32, 0.27, 0.52 + stK * 0.14); c.body.rotation.x = stK * 0.16; }
-          c.head.rotation.x = -0.22 * stK;
-          c.tail.rotation.x = -0.45 * stK;
+          c.body.scale.set(0.95, 0.92, 1.0 + stK * 0.16);
+          c.body.rotation.x = stK * 0.22;
+          c.body.position.y = 0.43 - stK * 0.06;
+          c.head.rotation.x = -0.26 * stK;
+          c.tail.rotation.x = -0.62 * stK;
           c.g.position.y = 0;
         } else if (c.idleAnim === 'chaseSnow') {
-          c.head.rotation.x = -0.42 + Math.sin(t * 4.2 + c.phase) * 0.12;
+          c.head.rotation.x = -0.44 + Math.sin(t * 4.2 + c.phase) * 0.12;
           c.yaw += Math.sin(t * 1.8 + c.phase) * dt * 1.4;
           c.g.position.y = Math.max(0, Math.sin(t * 5.4 + c.phase) - 0.55) * 0.55;
         } else {
-          c.head.rotation.x = Math.sin(t * 0.8 + c.phase) * 0.1;
+          loafing = true;
+          c.head.rotation.x = Math.sin(t * 0.8 + c.phase) * 0.08;
           c.g.position.y = 0;
         }
+      }
+      // 四足自然动画（行走四足对角步态 / 抬爪舔毛 / 伸懒腰前探 / 揣手卧姿）
+      if (!c.pounce) {
+        var lgK = Math.min(1, dt * 12);
+        var tFL = 0, tFR = 0, tBL = 0, tBR = 0, zFL = 0;
+        if (c.moving > 0.05) {
+          var gSw = Math.sin(c.walkPhase) * 0.55 * Math.min(1.2, c.moving);
+          tFL = gSw; tBR = gSw; tFR = -gSw; tBL = -gSw;
+        } else if (grooming) {
+          tFL = -1.25 + Math.sin(t * 6.5 + c.phase) * 0.16; zFL = -0.28;
+          tBL = 0.55; tBR = 0.55; c.body.position.y = 0.37;
+        } else if (stretching) {
+          var sK = 0.5 + 0.5 * Math.sin(t * 1.4 + c.phase);
+          tFL = -0.62 * sK; tFR = -0.62 * sK; tBL = 0.28 * sK; tBR = 0.28 * sK;
+        } else if (loafing) {
+          tFL = 0.82; tFR = 0.82; tBL = -0.68; tBR = -0.68;
+          c.body.position.y = 0.32 + Math.sin(t * 2.0 + c.phase) * 0.01;
+        }
+        c.legFL.rotation.x += (tFL - c.legFL.rotation.x) * lgK;
+        c.legFL.rotation.z += (zFL - c.legFL.rotation.z) * lgK;
+        c.legFR.rotation.x += (tFR - c.legFR.rotation.x) * lgK;
+        c.legBL.rotation.x += (tBL - c.legBL.rotation.x) * lgK;
+        c.legBR.rotation.x += (tBR - c.legBR.rotation.x) * lgK;
       }
       c.g.position.x = c.x; c.g.position.z = c.z; c.g.rotation.y = c.yaw;
     });
@@ -5345,7 +5697,9 @@ var FPG = { snow: 0, shoveled: 0, food: 5, tool: 'shovel', piles: [], snowmen: [
       }
     }
     if (!moved) { c.state = 'sit'; c.stateUntil = performance.now() + 2000; return; }
-    c.g.position.y = Math.abs(Math.sin(t * 9 + c.phase)) * 0.06;
+    c.moving = clamp(speed / 1.8, 0.4, 1.6);
+    c.walkPhase += step * 8.2;
+    c.g.position.y = Math.abs(Math.sin(c.walkPhase)) * 0.045;
     c.pawDist = (c.pawDist || 0) + step;
     if (c.pawDist > 0.58) {
       c.pawDist = 0;
@@ -5936,7 +6290,7 @@ function note(freq, at, dur, type, vol, pos) {
   var t = Math.max(AC.currentTime, at || AC.currentTime), d = Math.max(0.08, dur || 0.8);
   var sp = pos ? makeSpatialChain(pos, echoBus || busMusic, 10, 180) : { input: echoBus || busMusic, cleanup: function () {} };
   if (type === 'fish' || type === 'bell') {
-    var ratios = [1, 2.756, 5.404, 8.933, 13.34, 18.64], amps = [0.62, 0.20, 0.08, 0.04, 0.018, 0.008];
+    var ratios = [1, 2.756, 5.404, 8.933, 13.34, 18.64], amps = [0.60, 0.24, 0.13, 0.08, 0.045, 0.025];
     var oscs = [], gAll = AC.createGain(); gAll.gain.value = vol; gAll.connect(sp.input);
     var rel = registerVoice(function () { oscs.forEach(function (o) { try { o.stop(); o.disconnect(); } catch (e) {} }); try { gAll.disconnect(); sp.cleanup(); } catch (e) {} });
     for (var i = 0; i < ratios.length; i++) {
@@ -5948,8 +6302,8 @@ function note(freq, at, dur, type, vol, pos) {
     }
     // 起音短促高通“叮”瞬态
     var ns = AC.createBufferSource(); ns.buffer = SFX_POOL.white;
-    var hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3000;
-    var ng = AC.createGain(); ng.gain.setValueAtTime(vol * 0.07, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.018);
+    var hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4200;
+    var ng = AC.createGain(); ng.gain.setValueAtTime(vol * 0.22, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.018);
     ns.connect(hp); hp.connect(ng); ng.connect(sp.input); ns.start(t); ns.stop(t + 0.025);
     setTimeout(function () { rel(); try { gAll.disconnect(); ns.disconnect(); hp.disconnect(); ng.disconnect(); sp.cleanup(); } catch (e) {} }, Math.round((d + 0.15) * 1000));
     return;
@@ -6000,9 +6354,9 @@ function bloomChime(habit, pos) {
   if (!AC || !soundOn) return;
   audioOut();
   var root = HAB[habit].root * 1.5, now = AC.currentTime;
-  var zvon = [0.5, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 4.2], zAmp = [0.34, 0.52, 0.20, 0.22, 0.14, 0.06, 0.035, 0.018];
+  var zvon = [0.5, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 4.2], zAmp = [0.32, 0.52, 0.24, 0.28, 0.22, 0.12, 0.09, 0.06];
   var sp = pos ? makeSpatialChain(pos, echoBus || busMusic, 12, 180) : { input: echoBus || busMusic, cleanup: function () {} };
-  var gAll = AC.createGain(); gAll.gain.value = 0.038; var lpC = AC.createBiquadFilter(); lpC.type = 'lowpass'; lpC.frequency.value = 2600; lpC.Q.value = 0.4; gAll.connect(lpC); lpC.connect(sp.input);
+  var gAll = AC.createGain(); gAll.gain.value = 0.065; gAll.connect(sp.input);
   var oscs = [];
   var rel = registerVoice(function () { oscs.forEach(function (o) { try { o.stop(); o.disconnect(); } catch (e) {} }); try { gAll.disconnect(); sp.cleanup(); } catch (e) {} });
   [0, 4, 7, 12].forEach(function (semi, idx) {
