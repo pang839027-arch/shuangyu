@@ -5936,7 +5936,7 @@ function note(freq, at, dur, type, vol, pos) {
   var t = Math.max(AC.currentTime, at || AC.currentTime), d = Math.max(0.08, dur || 0.8);
   var sp = pos ? makeSpatialChain(pos, echoBus || busMusic, 10, 180) : { input: echoBus || busMusic, cleanup: function () {} };
   if (type === 'fish' || type === 'bell') {
-    var ratios = [1, 2.756, 5.404, 8.933, 13.34, 18.64], amps = [0.60, 0.24, 0.13, 0.08, 0.045, 0.025];
+    var ratios = [1, 2.756, 5.404, 8.933, 13.34, 18.64], amps = [0.62, 0.20, 0.08, 0.04, 0.018, 0.008];
     var oscs = [], gAll = AC.createGain(); gAll.gain.value = vol; gAll.connect(sp.input);
     var rel = registerVoice(function () { oscs.forEach(function (o) { try { o.stop(); o.disconnect(); } catch (e) {} }); try { gAll.disconnect(); sp.cleanup(); } catch (e) {} });
     for (var i = 0; i < ratios.length; i++) {
@@ -5948,8 +5948,8 @@ function note(freq, at, dur, type, vol, pos) {
     }
     // 起音短促高通“叮”瞬态
     var ns = AC.createBufferSource(); ns.buffer = SFX_POOL.white;
-    var hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4200;
-    var ng = AC.createGain(); ng.gain.setValueAtTime(vol * 0.22, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.018);
+    var hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3000;
+    var ng = AC.createGain(); ng.gain.setValueAtTime(vol * 0.07, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.018);
     ns.connect(hp); hp.connect(ng); ng.connect(sp.input); ns.start(t); ns.stop(t + 0.025);
     setTimeout(function () { rel(); try { gAll.disconnect(); ns.disconnect(); hp.disconnect(); ng.disconnect(); sp.cleanup(); } catch (e) {} }, Math.round((d + 0.15) * 1000));
     return;
@@ -6000,9 +6000,9 @@ function bloomChime(habit, pos) {
   if (!AC || !soundOn) return;
   audioOut();
   var root = HAB[habit].root * 1.5, now = AC.currentTime;
-  var zvon = [0.5, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 4.2], zAmp = [0.32, 0.52, 0.24, 0.28, 0.22, 0.12, 0.09, 0.06];
+  var zvon = [0.5, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 4.2], zAmp = [0.34, 0.52, 0.20, 0.22, 0.14, 0.06, 0.035, 0.018];
   var sp = pos ? makeSpatialChain(pos, echoBus || busMusic, 12, 180) : { input: echoBus || busMusic, cleanup: function () {} };
-  var gAll = AC.createGain(); gAll.gain.value = 0.065; gAll.connect(sp.input);
+  var gAll = AC.createGain(); gAll.gain.value = 0.038; var lpC = AC.createBiquadFilter(); lpC.type = 'lowpass'; lpC.frequency.value = 2600; lpC.Q.value = 0.4; gAll.connect(lpC); lpC.connect(sp.input);
   var oscs = [];
   var rel = registerVoice(function () { oscs.forEach(function (o) { try { o.stop(); o.disconnect(); } catch (e) {} }); try { gAll.disconnect(); sp.cleanup(); } catch (e) {} });
   [0, 4, 7, 12].forEach(function (semi, idx) {
@@ -6030,25 +6030,25 @@ function playCathedralBell(reason) {
   audioOut();
   try {
     var t = AC.currentTime, sp = makeSpatialChain([-23, 29, 0], busSfx || master, 24, 260);
-    var gAll = AC.createGain(); gAll.gain.value = 0.24; gAll.connect(sp.input);
+    var gAll = AC.createGain(); gAll.gain.value = 0.11; var lpB = AC.createBiquadFilter(); lpB.type = 'lowpass'; lpB.frequency.value = 1400; lpB.Q.value = 0.4; gAll.connect(lpB); lpB.connect(sp.input);
     if (revPlazaConv) gAll.connect(revPlazaConv);
     var f0 = 146.83; // D3 浑厚东正教主钟
-    var ratios = [0.5, 1.0, 1.189, 1.5, 2.0, 2.51, 3.01, 4.18], amps = [0.46, 0.72, 0.34, 0.28, 0.24, 0.14, 0.10, 0.06], decs = [9.2, 7.8, 6.4, 5.2, 4.3, 3.1, 2.4, 1.7];
+    var ratios = [0.5, 1.0, 1.189, 1.5, 2.0, 2.51, 3.01, 4.18], amps = [0.50, 0.72, 0.26, 0.20, 0.13, 0.06, 0.035, 0.015], decs = [9.2, 7.8, 6.4, 5.2, 4.3, 3.1, 2.4, 1.7];
     var oscs = [];
     var rel = registerVoice(function () { oscs.forEach(function (o) { try { o.stop(); o.disconnect(); } catch (e) {} }); try { gAll.disconnect(); sp.cleanup(); } catch (e) {} });
     for (var i = 0; i < ratios.length; i++) {
       for (var d2 = 0; d2 < (i < 3 ? 2 : 1); d2++) {
         var o = AC.createOscillator(), g = AC.createGain();
         o.type = 'sine'; o.frequency.value = f0 * ratios[i] * (d2 ? 1.0024 : 1.0);
-        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(amps[i] * (d2 ? 0.42 : 0.7), t + 0.014);
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(amps[i] * (d2 ? 0.42 : 0.7), t + 0.045);
         g.gain.exponentialRampToValueAtTime(0.0001, t + decs[i]);
         o.connect(g); g.connect(gAll); o.start(t); o.stop(t + decs[i] + 0.08); oscs.push(o);
       }
     }
     // 钟锤撞击金属瞬态
     var imp = AC.createBufferSource(); imp.buffer = SFX_POOL.white;
-    var bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 680; bp.Q.value = 2.2;
-    var ig = AC.createGain(); ig.gain.setValueAtTime(0.45, t); ig.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    var bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 1.1;
+    var ig = AC.createGain(); ig.gain.setValueAtTime(0.10, t); ig.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
     imp.connect(bp); bp.connect(ig); ig.connect(gAll); imp.start(t); imp.stop(t + 0.08);
     setTimeout(function () { rel(); try { gAll.disconnect(); imp.disconnect(); bp.disconnect(); ig.disconnect(); sp.cleanup(); } catch (e) {} }, 9600);
   } catch (e) {}
